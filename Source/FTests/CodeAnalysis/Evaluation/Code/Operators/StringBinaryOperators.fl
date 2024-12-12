@@ -1,0 +1,26 @@
+function Addition(a: string, b: string): string
+{
+    return a + b;
+}
+
+function Equality(a: string, b: string): bool
+{
+    return a == b;
+}
+
+function InEquality(a: string, b: string): bool
+{
+    return a != b;
+}
+
+function Run(): object[][]
+{
+    return 
+    [   
+        ["StringBinaryOperators: Addition('Flintstone', 'Compiler')", "FlintstoneCompiler", Addition("Flintstone", "Compiler")], 
+        ["StringBinaryOperators: Equality('Flintstone', 'Flintstone')", true, Equality("Flintstone", "Flintstone")],
+        ["StringBinaryOperators: Equality('Flintstone', 'Compiler')", false, Equality("Flintstone", "Compiler")],
+        ["StringBinaryOperators: InEquality('Flintstone', 'Flintstone')", false, InEquality("Flintstone", "Flintstone")],
+        ["StringBinaryOperators: InEquality('Flintstone', 'Compiler')", true, InEquality("Flintstone", "Compiler")]
+    ];
+}

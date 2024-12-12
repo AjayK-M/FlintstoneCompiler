@@ -1,0 +1,69 @@
+function Equality(a: bool, b: bool): bool
+{
+    return a == b;
+}
+
+function InEquality(a: bool, b: bool): bool
+{
+    return a != b;
+}
+
+function LogicalAnd(a: bool, b: bool): bool
+{
+    return a && b;
+}
+
+function LogicalOr(a: bool, b: bool): bool
+{
+    return a || b;
+}
+
+function BitwiseAnd(a: bool, b: bool): bool
+{
+    return a & b;
+}
+
+function BitwiseOr(a: bool, b: bool): bool
+{
+    return a | b;
+}
+
+function BitwiseXor(a: bool, b: bool): bool
+{
+    return a ^ b;
+}
+
+function Run(): object[][]
+{
+    return 
+    [
+        ["BoolBinaryOperators: Equality(true, true)", true, Equality(true, true)],
+        ["BoolBinaryOperators: Equality(false, false)", true, Equality(false, false)],
+        ["BoolBinaryOperators: Equality(true, false)", false, Equality(true, false)],
+        ["BoolBinaryOperators: Equality(false, true)", false, Equality(false, true)],
+        ["BoolBinaryOperators: InEquality(true, true)", false, InEquality(true, true)],
+        ["BoolBinaryOperators: InEquality(false, false)", false, InEquality(false, false)],
+        ["BoolBinaryOperators: InEquality(true, false)", true, InEquality(true, false)],
+        ["BoolBinaryOperators: InEquality(false, true)", true, InEquality(false, true)],
+        ["BoolBinaryOperators: LogicalAnd(true, true)", true, LogicalAnd(true, true)],
+        ["BoolBinaryOperators: LogicalAnd(false, false)", false, LogicalAnd(false, false)],
+        ["BoolBinaryOperators: LogicalAnd(true, false)", false, LogicalAnd(true, false)],
+        ["BoolBinaryOperators: LogicalAnd(false, true)", false, LogicalAnd(false, true)],
+        ["BoolBinaryOperators: LogicalOr(true, true)", true, LogicalOr(true, true)],
+        ["BoolBinaryOperators: LogicalOr(false, false)", false, LogicalOr(false, false)],
+        ["BoolBinaryOperators: LogicalOr(true, false)", true, LogicalOr(true, false)],
+        ["BoolBinaryOperators: LogicalOr(false, true)", true, LogicalOr(false, true)],
+        ["BoolBinaryOperators: BitwiseAnd(true, true)", true, BitwiseAnd(true, true)],
+        ["BoolBinaryOperators: BitwiseAnd(false, false)", false, BitwiseAnd(false, false)],
+        ["BoolBinaryOperators: BitwiseAnd(true, false)", false, BitwiseAnd(true, false)],
+        ["BoolBinaryOperators: BitwiseAnd(false, true)", false, BitwiseAnd(false, true)],
+        ["BoolBinaryOperators: BitwiseOr(true, true)", true, BitwiseOr(true, true)],
+        ["BoolBinaryOperators: BitwiseOr(false, false)", false, BitwiseOr(false, false)],
+        ["BoolBinaryOperators: BitwiseOr(true, false)", true, BitwiseOr(true, false)],
+        ["BoolBinaryOperators: BitwiseOr(false, true)", true, BitwiseOr(false, true)],
+        ["BoolBinaryOperators: BitwiseXor(true, true)", false, BitwiseXor(true, true)],
+        ["BoolBinaryOperators: BitwiseXor(false, false)", false, BitwiseXor(false, false)],
+        ["BoolBinaryOperators: BitwiseXor(true, false)", true, BitwiseXor(true, false)],
+        ["BoolBinaryOperators: BitwiseXor(false, true)", true, BitwiseXor(false, true)]
+    ];
+}

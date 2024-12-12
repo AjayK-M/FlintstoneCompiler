@@ -1,0 +1,68 @@
+function Addition(a: double, b: double): double
+{
+    return a + b;
+}
+
+function Subtraction(a: double, b: double): double
+{
+    return a - b;
+}
+
+function Multiplication(a: double, b: double): double
+{
+    return a * b;
+}
+
+function Divison(a: double, b: double): double
+{
+    return a / b;
+}
+
+function Equality(a: double, b: double): bool
+{
+    return a == b;
+}
+
+function InEquality(a: double, b: double): bool
+{
+    return a != b;
+}
+
+function LessThan(a: double, b: double): bool
+{
+    return a < b;
+}
+
+function LessThanOrEqualTo(a: double, b: double): bool
+{
+    return a <= b;
+}
+
+function GreaterThan(a: double, b: double): bool
+{
+    return a > b;
+}
+
+function GreaterThanOrEqualTo(a: double, b: double): bool
+{
+    return a >= b;
+}
+
+function Run(): object[][]
+{
+    return 
+    [    
+        ["DoubleBinaryOperators: Addition(1.2, 2.3)", 3.5, Addition(1.2, 2.3)],
+        ["DoubleBinaryOperators: Subtraction(1.2, 2.3)", -1.1, Subtraction(1.2, 2.3)],
+        ["DoubleBinaryOperators: Multiplication(2.3, 2.6)", 5.98, Multiplication(2.3, 2.6)],
+        ["DoubleBinaryOperators: Divison(2.2, 2.2)", 1.0, Divison(2.2, 2.2)],
+        ["DoubleBinaryOperators: Equality(12.2, 3.2)", false, Equality(12.2, 3.2)],
+        ["DoubleBinaryOperators: Equality(2.5, 2.5)", true, Equality(2.5, 2.5)],
+        ["DoubleBinaryOperators: InEquality(12.2, 3.2)", true, InEquality(12.2, 3.2)],
+        ["DoubleBinaryOperators: InEquality(2.5, 2.5)", false, InEquality(2.5, 2.5)],
+        ["DoubleBinaryOperators: GreaterThan(3.4, 3.4)", false, GreaterThan(3.4, 3.4)],
+        ["DoubleBinaryOperators: GreaterThanOrEqualTo(3.4, 3.4)", true, GreaterThanOrEqualTo(3.4, 3.4)],
+        ["DoubleBinaryOperators: LessThan(4.8, 3.2)", false, LessThan(4.8, 3.2)],
+        ["DoubleBinaryOperators: LessThanOrEqualTo(4.8, 3.2)", false, LessThanOrEqualTo(4.8, 3.2)]
+    ];
+}

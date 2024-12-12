@@ -1,0 +1,110 @@
+import Point from "./../Support/Point.fl";
+import GetPoint from "./../Support/Point.fl";
+
+function IntegerDeclaration(a: int): int
+{
+    let x: int = a;
+    return x; 
+}
+
+function IntegerArrayDeclaration_1(a: int[]): int[]
+{
+    let x: int[] = a;
+    return x; 
+}
+
+function IntegerArrayDeclaration_2(a: int[][]): int[][]
+{
+    let x: int[][] = a;
+    return x;
+}
+
+function BooleanDeclaration(a: bool): bool
+{
+    let x: bool = a;
+    return x; 
+}
+
+function BooleanArrayDeclaration_1(a: bool[]): bool[]
+{
+    let x: bool[] = a;
+    return x; 
+}
+
+function BooleanArrayDeclaration_2(a: bool[][]): bool[][]
+{
+    let x: bool[][] = a;
+    return x;
+}
+
+function StringDeclaration(a: string): string
+{
+    let x: string = a;
+    return x; 
+}
+
+function StringArrayDeclaration_1(a: string[]): string[]
+{
+    let x: string[] = a;
+    return x; 
+}
+
+function StringArrayDeclaration_2(a: string[][]): string[][]
+{
+    let x: string[][] = a;
+    return x;
+}
+
+function ConstDeclaration(a: object): object
+{
+    const x: object = a;
+    return x;
+}
+
+function PointDeclaration(a: Point): Point
+{
+    const x: Point = a;
+    return x;
+}
+
+function Run(): object[][]
+{
+    return 
+    [   
+        ["Variables: IntegerDeclaration(10)", 10, IntegerDeclaration(10)],
+        ["Variables: IntegerArrayDeclaration_1([10, 20])", [10, 20], IntegerArrayDeclaration_1([10, 20])],
+        [
+            "Variables: IntegerArrayDeclaration_2([[10 ,20], [30, 40]])", 
+            [[10, 20], [30, 40]], 
+            IntegerArrayDeclaration_2([[10 ,20], [30, 40]])
+        ],
+        ["Variables: BooleanDeclaration(true)", true, BooleanDeclaration(true)],
+        ["Variables: BooleanDeclaration(false)", false, BooleanDeclaration(false)],
+        [
+            "Variables: BooleanArrayDeclaration_1([true, false])", 
+            [true , false], 
+            BooleanArrayDeclaration_1([true, false])
+        ],
+        [
+            "Variables: BooleanArrayDeclaration_2([[true, true], [false, false]])", 
+            [[true, true], [false, false]], 
+            BooleanArrayDeclaration_2([[true, true], [false, false]])
+        ],
+        ["Variables: StringDeclaration('Flintstone')", "Flintstone", StringDeclaration("Flintstone")],
+        [
+            "Variables: StringArrayDeclaration_1(['Flintstone', 'Compiler'])", 
+            ["Flintstone" , "Compiler"], 
+            StringArrayDeclaration_1(["Flintstone", "Compiler"])
+        ],
+        [
+            "Variables: StringArrayDeclaration_2([['Flintstone', 'Compiler'], ['Variable', 'Declaration']])", 
+            [["Flintstone", "Compiler"], ["Variable", "Declaration"]], 
+            StringArrayDeclaration_2([["Flintstone", "Compiler"], ["Variable", "Declaration"]])
+        ],
+        ["Variables: ConstDeclaration(10)", 10, ConstDeclaration(10)],
+        ["Variables: ConstDeclaration(true)", true, ConstDeclaration(true)], 
+        ["Variables: ConstDeclaration(false)", false, ConstDeclaration(false)],
+        ["Variables: ConstDeclaration('Flintstone')", "Flintstone", ConstDeclaration("Flintstone")],
+        ["Variables: new Point(3, 4)", GetPoint(), PointDeclaration(GetPoint())]
+    ];
+}

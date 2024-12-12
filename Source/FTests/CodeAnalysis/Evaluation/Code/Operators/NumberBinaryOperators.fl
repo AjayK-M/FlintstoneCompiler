@@ -1,0 +1,66 @@
+function Addition(a: double, b: int): double
+{
+    return a + b;
+}
+
+function Subtraction(a: double, b: int): double
+{
+    return a - b;
+}
+
+function Multiplication(a: double, b: int): double
+{
+    return a * b;
+}
+
+function Divison(a: double, b: int): double
+{
+    return a / b;
+}
+
+function Equality(a: double, b: int): bool
+{
+    return a == b;
+}
+
+function InEquality(a: double, b: int): bool
+{
+    return a != b;
+}
+
+function LessThan(a: double, b: int): bool
+{
+    return a < b;
+}
+
+function LessThanOrEqualTo(a: double, b: int): bool
+{
+    return a <= b;
+}
+
+function GreaterThan(a: double, b: int): bool
+{
+    return a > b;
+}
+
+function GreaterThanOrEqualTo(a: double, b: int): bool
+{
+    return a >= b;
+}
+
+function Run(): object[][]
+{
+    return 
+    [    
+        ["NumberBinaryOperators: Addition(1.2, 2)", 3.2, Addition(1.2, 2)],
+        ["NumberBinaryOperators: Subtraction(1.2, 2)", -0.8, Subtraction(1.2, 2)],
+        ["NumberBinaryOperators: Multiplication(2.3, 4)", 9.2, Multiplication(2.3, 4)],
+        ["NumberBinaryOperators: Divison(2.2, 2)", 1.1, Divison(2.2, 2)],
+        ["NumberBinaryOperators: Equality(12.2, 3)", false, Equality(12.2, 3)],
+        ["NumberBinaryOperators: InEquality(12.2, 3)", true, InEquality(12.2, 3)],
+        ["NumberBinaryOperators: GreaterThan(3.4, 4)", false, GreaterThan(3.4, 4)],
+        ["NumberBinaryOperators: GreaterThanOrEqualTo(3.4, 3)", true, GreaterThanOrEqualTo(3.4, 3)],
+        ["NumberBinaryOperators: LessThan(3.4, 4)", true, LessThan(3.4, 4)],
+        ["NumberBinaryOperators: LessThanOrEqualTo(3.4, 3)", false, LessThanOrEqualTo(3.4, 3)]
+    ];
+}

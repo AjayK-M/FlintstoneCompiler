@@ -1,0 +1,82 @@
+function Addition(a: int, b: int): int
+{
+    return a + b;
+}
+
+function Subtraction(a: int, b: int): int
+{
+    return a - b;
+}
+
+function Multiplication(a: int, b: int): int
+{
+    return a * b;
+}
+
+function Divison(a: int, b: int): int
+{
+    return a / b;
+}
+
+function Equality(a: int, b: int): bool
+{
+    return a == b;
+}
+
+function InEquality(a: int, b: int): bool
+{
+    return a != b;
+}
+
+function LessThan(a: int, b: int): bool
+{
+    return a < b;
+}
+
+function LessThanOrEqualTo(a: int, b: int): bool
+{
+    return a <= b;
+}
+
+function GreaterThan(a: int, b: int): bool
+{
+    return a > b;
+}
+
+function GreaterThanOrEqualTo(a: int, b: int): bool
+{
+    return a >= b;
+}
+
+function BitwiseAnd(a: int, b: int): int
+{
+    return a & b;
+}
+
+function BitwiseOr(a: int, b: int): int
+{
+    return a | b;
+}
+
+function Run(): object[][]
+{
+    return 
+    [    
+        ["IntBinaryOperators: Addition(1, 2)", 3, Addition(1, 2)],
+        ["IntBinaryOperators: Subtraction(1, 2)", -1, Subtraction(1, 2)],
+        ["IntBinaryOperators: Multiplication(2, 2)", 4, Multiplication(2, 2)],
+        ["IntBinaryOperators: Divison(2, 2)", 1, Divison(2, 2)],
+        ["IntBinaryOperators: Equality(12, 3)", false, Equality(12, 3)],
+        ["IntBinaryOperators: Equality(2, 2)", true, Equality(2, 2)],
+        ["IntBinaryOperators: InEquality(12, 3)", true, InEquality(12, 3)],
+        ["IntBinaryOperators: InEquality(2, 2)", false, InEquality(2, 2)],
+        ["IntBinaryOperators: GreaterThan(3, 3)", false, GreaterThan(3, 3)],
+        ["IntBinaryOperators: GreaterThanOrEqualTo(3, 3)", true, GreaterThanOrEqualTo(3, 3)],
+        ["IntBinaryOperators: LessThan(4, 3)", false, LessThan(4, 3)],
+        ["IntBinaryOperators: LessThanOrEqualTo(4, 3)", false, LessThanOrEqualTo(4, 3)],
+        ["IntBinaryOperators: BitwiseAnd(1, 2)", 0, BitwiseAnd(1, 2)],
+        ["IntBinaryOperators: BitwiseAnd(1, 0)", 0, BitwiseAnd(1, 0)],
+        ["IntBinaryOperators: BitwiseOr(1, 2)", 3, BitwiseOr(1, 2)],
+        ["IntBinaryOperators: BitwiseOr(1, 0)", 1, BitwiseOr(1, 0)]
+    ];
+}

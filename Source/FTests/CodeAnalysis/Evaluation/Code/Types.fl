@@ -1,0 +1,33 @@
+function Integer(value: int): int
+{
+    return value;
+}
+
+function Double(value: double): double
+{
+    return value;
+}
+
+function Boolean(value: bool): bool
+{
+    return value;
+}
+
+function String(value: string): string
+{
+    return value;
+}
+
+function Run(): object[][]
+{
+    return
+    [
+        ["Types: Integer(1)", 1, Integer(1)],
+        ["Types: Integer(100)", 100, Integer(100)],
+        ["Types: Double(1.2)", 1.2, Double(1.2)],
+        ["Types: Double(100.24)", 100.24, Double(100.24)],
+        ["Types: Boolean(true)", true, Boolean(true)],
+        ["Types: Boolean(false)", false, Boolean(false)],
+        ["Types: String('Flintstone')", "Flintstone", String("Flintstone")]
+    ];
+}

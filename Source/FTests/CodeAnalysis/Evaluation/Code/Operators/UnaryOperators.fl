@@ -1,0 +1,33 @@
+function Identity(value: int): int
+{
+    return +value;
+}
+
+function Negation(value: int): int
+{
+    return -value;
+}
+
+function BitwiseNegation(value: int): int
+{
+    return ~value;
+}
+
+function LogicalNegation(value: bool): bool
+{
+    return !value;
+}
+  
+function Run(): object[][]
+{   
+    return
+    [
+        ["UnaryOperator: Identity(1)", 1, Identity(1)],
+        ["UnaryOperator: Negation(1)", -1, Negation(1)],
+        ["UnaryOperator: BitwiseNegation(1)", -2, BitwiseNegation(1)],
+        ["UnaryOperator: BitwiseNegation(2)", -3, BitwiseNegation(2)],
+        ["UnaryOperator: BitwiseNegation(4)", -5, BitwiseNegation(4)],
+        ["UnaryOperator: LogicalNegation(true)", false, LogicalNegation(true)],
+        ["UnaryOperator: LogicalNegation(false)", true, LogicalNegation(false)],
+    ];
+}

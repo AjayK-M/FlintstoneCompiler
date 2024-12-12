@@ -1,0 +1,27 @@
+function Condition(a: int): int
+{
+    if (a <= 10)
+    {
+        return a * a * a;
+    }
+    else if (a <= 100)
+    {
+        return a * a;
+    }
+    else
+    {
+        return a;
+    }
+
+    return 0;
+}
+
+function Run(): object[][]
+{
+    return
+    [
+        ["Conditions: If(a <= 10) -> a ^ 3 : Else If(a <= 100) -> a ^ 2 : Else(a) -> a", 27, Condition(3)],
+        ["Conditions: If(a <= 10) -> a ^ 3 : Else If(a <= 100) -> a ^ 2 : Else(a) -> a", 10000, Condition(100)],
+        ["Conditions: If(a <= 10) -> a ^ 3 : Else If(a <= 100) -> a ^ 2 : Else(a) -> a", 1000, Condition(1000)]
+    ];
+}

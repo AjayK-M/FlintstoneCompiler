@@ -1,0 +1,61 @@
+function CountForLoop(a: int): int
+{
+    let result = 0; 
+    for x = 1 to a 
+    { 
+        result = result + 1;  
+    }
+
+    return result;
+}
+
+function ArithmeticSumForLoop(a: int): int
+{
+    let result = 0; 
+    for x = 1 to a 
+    { 
+        result = result + x;  
+    }
+
+    return result;
+}
+
+function ArithmeticSumWhileLoop(a: int): int
+{
+    let x = 0; 
+    let result = 0; 
+    while (x <= a) 
+    { 
+        result = result + x; 
+        x = x + 1; 
+    }
+
+    return result;
+}
+
+function ArithmeticSumNoFiveForLoop(a: int): int
+{
+    let result = 0; 
+    for x = 1 to a 
+    {
+        if (x == 5)
+        {
+            continue;
+        }
+
+        result = result + x;
+    }
+
+    return result;
+}
+
+function Run(): object[][]
+{
+    return
+    [
+        ["Loops: CountForLoop(100)", 100, CountForLoop(100)],
+        ["Loops: ArithmeticSumForLoop(10)", 55, ArithmeticSumForLoop(10)],
+        ["Loops: ArithmeticSumWhileLoop(10)", 55, ArithmeticSumWhileLoop(10)],
+        ["Loops: ArithmeticSumNoFiveForLoop(100)", 5045, ArithmeticSumNoFiveForLoop(100)]
+    ];
+}

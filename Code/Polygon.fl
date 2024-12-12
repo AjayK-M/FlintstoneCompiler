@@ -1,0 +1,65 @@
+import Point from "./Point.fl";
+import Line from "./Line.fl";
+
+class Polygon()
+{
+    let points = [ new Point(0, 0), new Point(1, 0), new Point(1, 1), new Point(0, 1) ];
+    let lines = CreateLines();
+
+    function CreateLines(): Line[]
+    {
+        let lineA = new Line(points[0], points[1]);
+        let lineB = new Line(points[1], points[2]);
+        let lineC = new Line(points[2], points[3]);
+        let lineD = new Line(points[3], points[0]);
+
+        return [ lineA, lineB, lineC, lineD ]; 
+    }
+
+    function GetStartPoint(): Point
+    {
+        return points[0];
+    }
+
+    function GetNextPoint(current: Point): Point
+    {
+        for i = 0 to 3
+        {
+            let point = points[i];
+            if (point.Equals(current))
+            {
+                if (i != 3)
+                {
+                    return points[i + 1];
+                }
+                else
+                {
+                    return points[0];
+                }
+            }
+        }
+
+        return points[0];
+    }
+
+    function GetPreviousPoint(current: Point): Point
+    {
+        for i = 0 to 3
+        {
+            let point = points[i];
+            if (point.Equals(current))
+            {
+                if (i != 0)
+                {
+                    return points[i - 1];
+                }
+                else
+                {
+                    return points[3];
+                }
+            }
+        }
+
+        return points[0];
+    }
+}

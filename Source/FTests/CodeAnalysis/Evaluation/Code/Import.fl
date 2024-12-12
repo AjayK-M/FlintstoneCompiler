@@ -1,0 +1,32 @@
+import Point from "./../Support/Point.fl";
+import Line from "./../Support/Line.fl";
+
+let startPoint: Point = new Point(0, 0);
+let endPoint: Point = new Point(3, 4);
+
+let line = new Line(startPoint, endPoint);
+
+let point : Point = new Point(4, 4);
+let startDistance = line.Start.Distance(point);
+let endDistance = point.Distance(line.End);
+
+let distance = startDistance;
+if (endDistance < startDistance)
+{
+    distance = endDistance;
+}
+
+function Run(): object[][] 
+{
+    return [
+        ["Import: Line Start X", 0.0, startPoint.x],
+        ["Import: Line Start Y", 0.0, startPoint.y],
+        ["Import: Line End X", 3.0, endPoint.x],
+        ["Import: Line End Y", 4.0, endPoint.y],
+        ["Import: Reference X", 4.0, point.x],
+        ["Import: Reference Y", 4.0, point.y],
+        ["Import: Start Distance", 5.66, startDistance],
+        ["Import: End Distance", 1.0, endDistance],
+        ["Import: Minimum Distance", 1.0, distance],
+    ];
+}

@@ -1,0 +1,21 @@
+import Point from "./Point.fl";
+
+class Line(start: Point, end: Point)
+{
+    let Start = start;
+    let End = end;
+
+    function Length(): double
+    {
+        return Start.Distance(End);
+    }
+}
+
+let startPoint = new Point(0, 0);
+let endPoint = new Point(3, 4);
+let line = new Line(startPoint, endPoint);
+
+function GetLine(): Line
+{
+    return line;
+}
