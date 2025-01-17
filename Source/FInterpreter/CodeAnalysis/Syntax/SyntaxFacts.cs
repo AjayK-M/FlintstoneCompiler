@@ -74,6 +74,7 @@ internal static class SyntaxFacts
             "import" => SyntaxKind.ImportKeyword,
             "from" => SyntaxKind.FromKeyword,
             "as" => SyntaxKind.AsKeyword,
+            "export" => SyntaxKind.ExportKeyword,
             _ => SyntaxKind.IdentifierToken,
         };
     }
@@ -128,11 +129,12 @@ internal static class SyntaxFacts
             SyntaxKind.ImportKeyword => "import",
             SyntaxKind.FromKeyword => "from",
             SyntaxKind.AsKeyword => "as",
+            SyntaxKind.ExportKeyword => "export",
             SyntaxKind.ElseIfCompound => "else if",
             _ => null,
         };
     }
-     
+
     public static bool IsOperator(SyntaxKind kind)
     {
         return GetUnaryOperatorKinds().Contains(kind)

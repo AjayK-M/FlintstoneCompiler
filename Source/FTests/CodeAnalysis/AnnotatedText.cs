@@ -74,7 +74,7 @@ internal sealed class AnnotatedText(string text, ImmutableArray<TextSpan> textSp
             var line = lines[i];
             if (line.Trim().Length == 0)
             {
-                lines[i] = string.Empty;
+                lines[i] = "";
                 continue;
             }
 

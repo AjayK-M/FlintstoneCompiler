@@ -34,7 +34,7 @@ public class DiagnosticTest
     }
 
     [Fact]
-    internal void Lexer_RadNumber_InvalidNumber()
+    internal void Lexer_ReadNumber_InvalidNumber()
     {
         var text = "let a = ‹10.›‹›;";
 
@@ -1288,7 +1288,7 @@ public class DiagnosticTest
         ";
 
         var diagnostics = @$"
-            'A' is not a variable defined in the class 'Point'.
+            'A' is not a property defined in the class 'Point'.
         ";
 
         AssertDiagnostics(text, diagnostics);

@@ -127,7 +127,7 @@ public sealed class Result
 
         @class.WriteTo(indentedTextWriter);
         indentedTextWriter.WriteLine();
-        indentedTextWriter.WritePunctuation("{");
+        indentedTextWriter.WritePunctuation(SyntaxFacts.GetText(SyntaxKind.OpenParenthesisToken));
         indentedTextWriter.WriteLine();
         indentedTextWriter.Indent++;
         root.Statement.WriteTo(indentedTextWriter);
@@ -140,7 +140,7 @@ public sealed class Result
             WriteFunction(functionComponent.Function, functionComponent.Statement, indentedTextWriter);
         });
         indentedTextWriter.Indent--;
-        indentedTextWriter.WritePunctuation("}");
+        indentedTextWriter.WritePunctuation(SyntaxFacts.GetText(SyntaxKind.CloseParenthesisToken));
         indentedTextWriter.WriteLine();
         indentedTextWriter.WriteLine();
     }
@@ -169,7 +169,7 @@ public sealed class Result
                 Evaluator? evaluator = classEvaluator ?? Evaluator;
                 if (evaluator != null)
                 {
-                    var callExpression = new BoundCallExpression(function, null, [.. arguments]);
+                    var callExpression = new BoundCallExpression(function, null, [.. arguments], []);
                     return evaluator.EvaluateCallExpression(callExpression);
                 }
             }

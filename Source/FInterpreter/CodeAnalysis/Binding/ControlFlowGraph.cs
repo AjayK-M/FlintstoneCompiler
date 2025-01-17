@@ -65,7 +65,7 @@ internal sealed class ControlFlowGraph
 
         public override string ToString()
         {
-            return ConditionExpression == null ? string.Empty : ConditionExpression.ToString();
+            return ConditionExpression == null ? "" : ConditionExpression.ToString();
         }
     }
 

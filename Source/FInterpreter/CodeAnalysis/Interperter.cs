@@ -1,5 +1,4 @@
 using FInterpreter.CodeAnalysis.Binding;
-using FInterpreter.CodeAnalysis.Evaluating;
 using FInterpreter.CodeAnalysis.Files;
 using FInterpreter.CodeAnalysis.Symbols;
 using FInterpreter.CodeAnalysis.Syntax;

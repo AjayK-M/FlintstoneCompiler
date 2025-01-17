@@ -1,12 +1,12 @@
-import Point from "./../Support/Point.fl";
-import Line from "./../Support/Line.fl";
+import Point from ".\\..\\Support\\Point.fl";
+import Line from ".\\..\\Support\\Line.fl";
 
 let startPoint: Point = new Point(0, 0);
 let endPoint: Point = new Point(3, 4);
 
 let line = new Line(startPoint, endPoint);
 
-let point : Point = new Point(4, 4);
+let point: Point = new Point(4, 4);
 let startDistance = line.Start.Distance(point);
 let endDistance = point.Distance(line.End);
 

@@ -2,15 +2,15 @@ using System.Collections.Immutable;
 
 namespace FInterpreter.CodeAnalysis.Symbols;
 
-class AssertFunctionSymbol : FunctionSymbol, IBuiltInFunction
+internal class AssertFunction : FunctionSymbol, IBuiltInFunction
 {
-    private static readonly ImmutableArray<ParameterSymbol> _parameters =
+    private static readonly ImmutableArray<ParameterVariableSymbol> _parameters =
     [
-        new ParameterSymbol("expected", BuiltInTypes.Object),
-        new ParameterSymbol("actual", BuiltInTypes.Object)
+        new ParameterVariableSymbol("expected", BuiltInTypes.Object),
+        new ParameterVariableSymbol("actual", BuiltInTypes.Object)
     ];
 
-    public AssertFunctionSymbol() : base("Assert", _parameters, BuiltInTypes.Void) { }
+    public AssertFunction() : base("Assert", exported: true, _parameters, BuiltInTypes.Void) { }
 
     public dynamic? Invoke(ImmutableArray<object> arguments)
     {

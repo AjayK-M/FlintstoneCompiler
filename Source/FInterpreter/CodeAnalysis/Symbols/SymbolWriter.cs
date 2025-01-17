@@ -1,5 +1,6 @@
 
 using FInterpreter.CodeAnalysis.IO;
+using FInterpreter.CodeAnalysis.Syntax;
 
 namespace FInterpreter.CodeAnalysis.Symbols;
 
@@ -21,8 +22,11 @@ internal static class SymbolWriter
             case SymbolKind.LocalVariable:
                 WriteLocalVariableSymbol((LocalVariableSymbol)symbol, textWriter);
                 break;
-            case SymbolKind.Parameter:
-                WriteParameterSymbol((ParameterSymbol)symbol, textWriter);
+            case SymbolKind.PropertyVariable:
+                WritePropertyVariable((VariableSymbol)symbol, textWriter);
+                break;
+            case SymbolKind.ParameterVariable:
+                WriteParameterSymbol((ParameterVariableSymbol)symbol, textWriter);
                 break;
             case SymbolKind.Function:
                 WriteFunctionSymbol((FunctionSymbol)symbol, textWriter);
@@ -40,7 +44,8 @@ internal static class SymbolWriter
             textWriter.WriteIdentifier(arrayType.Type.Name);
             for (int i = 0; i < arrayType.Dimension; i++)
             {
-                textWriter.WriteIdentifier($"[]");
+                textWriter.WriteIdentifier(SyntaxFacts.GetText(SyntaxKind.OpenSquareBracketToken));
+                textWriter.WriteIdentifier(SyntaxFacts.GetText(SyntaxKind.CloseSquareBracketToken));
             }
         }
         else
@@ -52,57 +57,74 @@ internal static class SymbolWriter
     private static void WriteVariable(VariableSymbol symbol, TextWriter textWriter)
     {
         textWriter.WriteIdentifier(symbol.Name);
-        textWriter.WritePunctuation(": ");
+        textWriter.WritePunctuation(SyntaxFacts.GetText(SyntaxKind.ColonToken));
         symbol.Type.WriteTo(textWriter);
     }
 
     private static void WriteImportVariableSymbol(ImportVariableSymbol symbol, TextWriter textWriter)
     {
-        textWriter.WriteKeyword("import ");
+        textWriter.WriteKeyword(SyntaxFacts.GetText(SyntaxKind.ImportKeyword));
+        textWriter.WriteSpace();
         textWriter.WriteIdentifier(symbol.Name);
-        textWriter.WriteKeyword(" from ");
+        textWriter.WriteKeyword(SyntaxFacts.GetText(SyntaxKind.FromKeyword));
+        textWriter.WriteSpace();
         textWriter.WriteString(symbol.Path);
     }
 
     private static void WriteGlobalVariableSymbol(GlobalVariableSymbol symbol, TextWriter textWriter)
     {
-        textWriter.WriteKeyword(symbol.IsReadOnly ? "let " : "const ");
+        var letString = SyntaxFacts.GetText(SyntaxKind.LetKeyword);
+        var constString = SyntaxFacts.GetText(SyntaxKind.ConstKeyword); 
+        textWriter.WriteKeyword(symbol.ReadOnly ? letString : constString);
+        textWriter.WriteSpace();
         WriteVariable(symbol, textWriter);
     }
 
     private static void WriteLocalVariableSymbol(LocalVariableSymbol symbol, TextWriter textWriter)
     {
-        textWriter.WriteKeyword(symbol.IsReadOnly ? "let " : "const ");
+        var letString = SyntaxFacts.GetText(SyntaxKind.LetKeyword);
+        var constString = SyntaxFacts.GetText(SyntaxKind.ConstKeyword); 
+        textWriter.WriteKeyword(symbol.ReadOnly ? letString : constString);
+        textWriter.WriteSpace();
         WriteVariable(symbol, textWriter);
     }
 
-    private static void WriteParameterSymbol(ParameterSymbol symbol, TextWriter textWriter)
+    private static void WritePropertyVariable(VariableSymbol symbol, TextWriter textWriter)
+    {
+        textWriter.WriteKeyword(SyntaxFacts.GetText(SyntaxKind.ExportKeyword));
+        textWriter.WriteSpace();
+        WriteVariable(symbol, textWriter);
+    }
+
+    private static void WriteParameterSymbol(ParameterVariableSymbol symbol, TextWriter textWriter)
     {
         WriteVariable(symbol, textWriter);
     }
 
     private static void WriteFunctionSymbol(FunctionSymbol symbol, TextWriter textWriter)
     {
-        textWriter.WriteKeyword($"function ");
+        textWriter.WriteKeyword(SyntaxFacts.GetText(SyntaxKind.FunctionKeyword));
+        textWriter.WriteSpace();
         textWriter.WriteIdentifier(symbol.Name);
         WriteParameters(symbol, textWriter);
         if (symbol.Type != BuiltInTypes.Void)
         {
-            textWriter.WritePunctuation(": ");
+            textWriter.WritePunctuation(SyntaxFacts.GetText(SyntaxKind.ColonToken));
+            textWriter.WriteSpace();
             symbol.Type.WriteTo(textWriter);
         }
     }
 
     private static void WriteClassSymbol(ClassSymbol symbol, TextWriter textWriter)
     {
-        textWriter.WriteKeyword($"class ");
+        textWriter.WriteKeyword(SyntaxFacts.GetText(SyntaxKind.ClassKeyword));
         textWriter.WriteIdentifier(symbol.Name);
         WriteParameters(symbol, textWriter);
     }
 
-    private static void WriteParameters(IParameterizedSymbol symbol, TextWriter textWriter)
+    private static void WriteParameters(IParameterizableSymbol symbol, TextWriter textWriter)
     {
-        textWriter.WritePunctuation($"(");
+        textWriter.WritePunctuation(SyntaxFacts.GetText(SyntaxKind.OpenParenthesisToken));
         for (int i = 0; i < symbol.Parameters.Length; i++)
         {
             var parameter = symbol.Parameters[i];
@@ -110,9 +132,10 @@ internal static class SymbolWriter
 
             if (i != symbol.Parameters.Length - 1)
             {
-                textWriter.WritePunctuation(", ");
+                textWriter.WritePunctuation(SyntaxFacts.GetText(SyntaxKind.CommaToken));
+                textWriter.WriteSpace();
             }
         }
-        textWriter.WritePunctuation($")");
+        textWriter.WritePunctuation(SyntaxFacts.GetText(SyntaxKind.CloseParenthesisToken));
     }
 }

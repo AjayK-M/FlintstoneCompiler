@@ -40,7 +40,7 @@ internal partial class FileManager
             tree = fileScopePair.Value.Tree;
             scope = fileScopePair.Value.Scope;
 
-            scope.CompleteScope(tree.Root, this);
+            scope.CompleteScope(tree.Root);
 
             _fileDiagnostics.Add(fileScopePair.Key, []);
             _fileDiagnostics[fileScopePair.Key].AddRange(tree.Diagnostics);
@@ -51,16 +51,15 @@ internal partial class FileManager
         {
             foreach (var loop in loops)
             {
-                var file1 = loop[0];
-                var file2 = loop[1];
+                var file1 = loop[0].Path;
+                var file2 = loop[1].RelativePath;
 
                 tree = GetTree(file1);
-
-                var directory = Path.GetDirectoryName(file1) ?? throw new Exception("Could not get the file directory.");
-                var importComponent = tree.Root.GetImportComponents().First(CompareFilePath(file2, directory));
+                var importComponents = tree.Root.GetImportComponents();
+                var importComponent = importComponents.First(x => x.RelativePath.Value as string == file2);
 
                 var location = importComponent.LinkedSymbolToken.Location;
-                _fileDiagnostics[file1].ReportFileLoop(location, loop);
+                _fileDiagnostics[file1].ReportFileLoop(location, loop.Select(x => x.Path));
             }
         }
 
@@ -69,11 +68,6 @@ internal partial class FileManager
         {
             var program = fileProgramPair.Value.Program;
             _fileDiagnostics[fileProgramPair.Key].AddRange(program.Diagnostics);
-        }
-
-        static Func<SyntaxImportComponent, bool> CompareFilePath(string file, string directory)
-        {
-            return x => Path.GetFullPath(directory + x.RelativePath.Value) == file;
         }
     }
 
@@ -104,8 +98,8 @@ internal partial class FileManager
 
             var hoistedSymbols = current.Scope.HoistedSymbols;
             var importVariables = hoistedSymbols.Select(x => x.Value)
-                                                .Where(x => x is ImportVariableSymbol)
-                                                .Cast<ImportVariableSymbol>();
+                .Where(x => x is ImportVariableSymbol)
+                .Cast<ImportVariableSymbol>();
             if (!importVariables.Any())
             {
                 continue;
@@ -127,7 +121,7 @@ internal partial class FileManager
                 if (_fileGraph.Nodes.TryGetValue(key, out var childNode))
                 {
                     childNode.Parents.Add(parentNode);
-                    parentNode.Children.Add(childNode);
+                    parentNode.Children.Add((childNode, importVariable.RelativePath));
                 }
             }
         }
@@ -142,7 +136,7 @@ internal partial class FileManager
             return false;
         }
 
-        if (!File.Exists(path) && !path.Split('.').Last().Equals("fl"))
+        if (!File.Exists(path) && !Path.GetExtension(path).Equals("fl"))
         {
             // Diagnostic must be handled by the caller expecting the file.
             return false;

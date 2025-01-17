@@ -6,7 +6,7 @@ namespace FInterpreter.CodeAnalysis.Binding;
 internal sealed class BoundBinaryOperator
 {
     private BoundBinaryOperator(SyntaxKind syntaxKind, BoundBinaryOperatorKind operatorKind, TypeSymbol leftOperandType,
-                                TypeSymbol rightOperandType, TypeSymbol resultType)
+        TypeSymbol rightOperandType, TypeSymbol resultType)
     {
         SyntaxKind = syntaxKind;
         OperatorKind = operatorKind;
@@ -63,22 +63,31 @@ internal sealed class BoundBinaryOperator
         _operators.AddRange(
         [
             new(SyntaxKind.PlusToken, BoundBinaryOperatorKind.Addition, leftOperandType, rightOperandType, returnType),
-            new(SyntaxKind.MinusToken, BoundBinaryOperatorKind.Subtraction, leftOperandType, rightOperandType, returnType),
-            new(SyntaxKind.StarToken, BoundBinaryOperatorKind.Multiplication, leftOperandType, rightOperandType, returnType),
-            new(SyntaxKind.ForwardSlashToken, BoundBinaryOperatorKind.Division, leftOperandType, rightOperandType, returnType),
-            new(SyntaxKind.CaretToken, BoundBinaryOperatorKind.Exponential, leftOperandType, rightOperandType, returnType),
+            new(SyntaxKind.MinusToken, BoundBinaryOperatorKind.Subtraction, leftOperandType, rightOperandType,
+                returnType),
+            new(SyntaxKind.StarToken, BoundBinaryOperatorKind.Multiplication, leftOperandType, rightOperandType,
+                returnType),
+            new(SyntaxKind.ForwardSlashToken, BoundBinaryOperatorKind.Division, leftOperandType, rightOperandType,
+                returnType),
+            new(SyntaxKind.CaretToken, BoundBinaryOperatorKind.Exponential, leftOperandType, rightOperandType,
+                returnType),
             
-            new(SyntaxKind.EqualsEqualsToken, BoundBinaryOperatorKind.Equality, leftOperandType, rightOperandType, BuiltInTypes.Bool),
-            new(SyntaxKind.BangEqualsToken, BoundBinaryOperatorKind.InEquality, leftOperandType, rightOperandType, BuiltInTypes.Bool),
+            new(SyntaxKind.EqualsEqualsToken, BoundBinaryOperatorKind.Equality, leftOperandType, rightOperandType,
+                BuiltInTypes.Bool),
+            new(SyntaxKind.BangEqualsToken, BoundBinaryOperatorKind.InEquality, leftOperandType, rightOperandType,
+                BuiltInTypes.Bool),
             new(SyntaxKind.LessThanToken, BoundBinaryOperatorKind.LessThan, leftOperandType, rightOperandType, BuiltInTypes.Bool),
-            new(SyntaxKind.LessThanOrEqualToToken, BoundBinaryOperatorKind.LessThanOrEqualTo, leftOperandType, rightOperandType, BuiltInTypes.Bool),
-            new(SyntaxKind.GreaterThanToken, BoundBinaryOperatorKind.GreaterThan, leftOperandType, rightOperandType, BuiltInTypes.Bool),
-            new(SyntaxKind.GreaterThanOrEqualToToken, BoundBinaryOperatorKind.GreaterThanOrEqualTo, leftOperandType, rightOperandType, BuiltInTypes.Bool)
+            new(SyntaxKind.LessThanOrEqualToToken, BoundBinaryOperatorKind.LessThanOrEqualTo, leftOperandType,
+                rightOperandType, BuiltInTypes.Bool),
+            new(SyntaxKind.GreaterThanToken, BoundBinaryOperatorKind.GreaterThan, leftOperandType, rightOperandType,
+                BuiltInTypes.Bool),
+            new(SyntaxKind.GreaterThanOrEqualToToken, BoundBinaryOperatorKind.GreaterThanOrEqualTo, leftOperandType,
+                rightOperandType, BuiltInTypes.Bool)
         ]);
     }
 
     public static BoundBinaryOperator Bind(SyntaxKind syntaxKind, TypeSymbol leftOperandType,
-                                           TypeSymbol rightOperandType)
+        TypeSymbol rightOperandType)
     {
         foreach (var binaryOperator in _operators)
         {
@@ -91,6 +100,6 @@ internal sealed class BoundBinaryOperator
         }
 
         return new BoundBinaryOperator(SyntaxKind.BadToken, BoundBinaryOperatorKind.Error, BuiltInTypes.Error,
-                                       leftOperandType, rightOperandType);
+            leftOperandType, rightOperandType);
     }
 }

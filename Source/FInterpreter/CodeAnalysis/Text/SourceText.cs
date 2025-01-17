@@ -77,7 +77,7 @@ internal sealed class SourceText
         var current = text[i];
         var next = i + 1 >= text.Length ? '\0' : text[i + 1];
 
-        return IsEndOfLineString(new string(new char[] { current, next })) ? 2 : IsEndOfLineCharacter(current) ? 1 : 0;
+        return IsEndOfLineString(new string([current, next])) ? 2 : IsEndOfLineCharacter(current) ? 1 : 0;
     }
 
     private static bool IsEndOfLineCharacter(char character)

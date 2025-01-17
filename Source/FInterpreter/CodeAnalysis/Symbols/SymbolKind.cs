@@ -6,7 +6,8 @@ public enum SymbolKind
     ImportVariable,
     GlobalVariable,
     LocalVariable,
-    Parameter,
+    PropertyVariable,
+    ParameterVariable,
     Function,
     Class
 }

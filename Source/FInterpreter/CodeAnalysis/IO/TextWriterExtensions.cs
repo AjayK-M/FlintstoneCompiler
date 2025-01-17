@@ -35,6 +35,11 @@ public static class TextWriterExtensions
         textWriter.Write(" ");
     }
 
+    public static void WriteTab(this TextWriter textWriter)
+    {
+        textWriter.Write("    ");
+    }
+
     public static void WriteNumber(this TextWriter textWriter, string? text)
     {
         textWriter.SetForeground(ConsoleColor.DarkCyan);
@@ -76,7 +81,7 @@ public static class TextWriterExtensions
         foreach (var diagnostic in diagnostics)
         {
             var path = diagnostic.Location.Path;
-            var fileName = string.IsNullOrEmpty(path) ? "" : Path.GetFileName(path); 
+            var fileName = string.IsNullOrEmpty(path) ? "" : Path.GetFileName(path);
             var startLine = diagnostic.Location.StartLine + 1;
             var startCharacter = diagnostic.Location.StartCharacter + 1;
             var endLine = diagnostic.Location.EndLine + 1;
@@ -98,7 +103,7 @@ public static class TextWriterExtensions
             var error = text.Substring(characterIndex, diagnostic.Location.Span.Length);
             var suffix = text[(characterIndex + diagnostic.Location.Span.Length)..endIndex];
 
-            textWriter.Write("    ");
+            textWriter.WriteTab();
             textWriter.Write(prefix);
 
             textWriter.SetForeground(ConsoleColor.DarkRed);

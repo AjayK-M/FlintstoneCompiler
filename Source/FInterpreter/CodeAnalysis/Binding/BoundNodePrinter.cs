@@ -80,7 +80,7 @@ internal static class BoundNodePrinter
             case BoundNodeKind.NewObjectExpression:
                 WriteNewObjectExpression((BoundNewObjectExpression)node, textWriter);
                 break;
-            case BoundNodeKind.MemberExpression:
+            case BoundNodeKind.AccessExpression:
                 WriteAccessExpression((BoundAccessExpression)node, textWriter);
                 break;
             case BoundNodeKind.ConversionExpression:
@@ -90,7 +90,7 @@ internal static class BoundNodePrinter
     }
 
     private static void WriteNestedExpression(this IndentedTextWriter textWriter, int parentPrecedence,
-                                              BoundExpression expression)
+        BoundExpression expression)
     {
         if (expression is BoundUnaryExpression unaryExpression)
         {
@@ -109,7 +109,7 @@ internal static class BoundNodePrinter
     }
 
     private static void WriteNestedExpression(this IndentedTextWriter textWriter, int parentPrecedence, int precedence,
-                                              BoundExpression expression)
+        BoundExpression expression)
     {
         var needsParenthesis = parentPrecedence >= precedence;
 
@@ -164,7 +164,7 @@ internal static class BoundNodePrinter
 
     private static void WriteVariableDeclarationStatement(BoundVariableStatement node, IndentedTextWriter textWriter)
     {
-        string? keyword = !node.Variable.IsReadOnly
+        string? keyword = !node.Variable.ReadOnly
             ? SyntaxFacts.GetText(SyntaxKind.LetKeyword)
             : SyntaxFacts.GetText(SyntaxKind.ConstKeyword);
 
@@ -182,7 +182,7 @@ internal static class BoundNodePrinter
     {
         var ifKeyword = SyntaxFacts.GetText(SyntaxKind.IfKeyword);
         var elseKeyword = SyntaxFacts.GetText(SyntaxKind.ElseKeyword);
-        var elseIfKeyword = ifKeyword + " " + elseKeyword;
+        var elseIfKeyword = SyntaxFacts.GetText(SyntaxKind.ElseIfCompound);
 
         for (int i = 0; i < node.ConditionExpressions.Length; i++)
         {
@@ -235,10 +235,10 @@ internal static class BoundNodePrinter
 
         textWriter.Indent -= indent;
 
-        textWriter.WriteIdentifier($"label");
+        textWriter.WriteIdentifier(Constants.label);
         textWriter.WriteSpace();
-        textWriter.WriteIdentifier($"{node.Label.Name}");
-        textWriter.WritePunctuation(":");
+        textWriter.WriteIdentifier(node.Label.Name);
+        textWriter.WritePunctuation(Constants.Colon);
         textWriter.WriteLine();
 
         textWriter.Indent += indent;
@@ -246,7 +246,7 @@ internal static class BoundNodePrinter
 
     private static void WriteGotoStatement(BoundGotoStatement node, IndentedTextWriter textWriter)
     {
-        textWriter.WriteKeyword("goto");
+        textWriter.WriteKeyword(Constants.@goto);
         textWriter.WriteSpace();
         textWriter.WriteIdentifier(node.Label.Name);
         textWriter.WriteLine();
@@ -254,7 +254,7 @@ internal static class BoundNodePrinter
 
     private static void WriteConditionalGotoStatement(BoundConditionalGotoStatement node, IndentedTextWriter textWriter)
     {
-        textWriter.WriteKeyword("goto");
+        textWriter.WriteKeyword(Constants.@goto);
         textWriter.WriteSpace();
         textWriter.WriteIdentifier(node.Label.Name);
         textWriter.WriteSpace();
@@ -276,16 +276,16 @@ internal static class BoundNodePrinter
 
     private static void WriteErrorExpression(IndentedTextWriter textWriter)
     {
-        textWriter.WriteKeyword("?");
+        textWriter.WriteKeyword(Constants.QuestionMark);
     }
 
     private static void WriteLiteralExpression(BoundLiteralExpression node, IndentedTextWriter textWriter)
     {
-        var value = node.Value.ToString() ?? string.Empty;
+        var value = node.Value.ToString() ?? "";
 
         if (node.Type == BuiltInTypes.Error)
         {
-            textWriter.WriteKeyword("?");
+            textWriter.WriteKeyword(Constants.QuestionMark);
         }
         else if (node.Type == BuiltInTypes.Bool)
         {
@@ -334,7 +334,7 @@ internal static class BoundNodePrinter
     private static void WriteUnaryExpression(BoundUnaryExpression node, IndentedTextWriter textWriter)
     {
         var precedence = SyntaxFacts.GetUnaryOperatorPrecedence(node.Operator.SyntaxKind);
-        var @operator = SyntaxFacts.GetText(node.Operator.SyntaxKind) ?? string.Empty;
+        var @operator = SyntaxFacts.GetText(node.Operator.SyntaxKind) ?? "";
 
         textWriter.WritePunctuation(@operator);
         textWriter.WriteNestedExpression(precedence, node.Operand);
@@ -343,7 +343,7 @@ internal static class BoundNodePrinter
     private static void WriteBinaryExpression(BoundBinaryExpression node, IndentedTextWriter textWriter)
     {
         var precedence = SyntaxFacts.GetBinaryOperatorPrecedence(node.Operator.SyntaxKind);
-        var @operator = SyntaxFacts.GetText(node.Operator.SyntaxKind) ?? string.Empty;
+        var @operator = SyntaxFacts.GetText(node.Operator.SyntaxKind) ?? "";
 
         textWriter.WriteNestedExpression(precedence, node.LeftOperand);
         textWriter.WriteSpace();
@@ -409,9 +409,9 @@ internal static class BoundNodePrinter
 
     private static void WriteAccessExpression(BoundAccessExpression node, IndentedTextWriter textWriter)
     {
-        foreach (var variableExpression in node.VariableExpressions)
+        foreach (var expression in node.AccessExpressions)
         {
-            variableExpression.WriteTo(textWriter);
+            expression.WriteTo(textWriter);
             textWriter.WritePunctuation(SyntaxFacts.GetText(SyntaxKind.PeriodToken));
         }
         node.MemberExpression.WriteTo(textWriter);

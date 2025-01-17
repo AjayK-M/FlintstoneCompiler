@@ -212,7 +212,7 @@ internal sealed class Lexer(SyntaxTree tree)
         var text = SyntaxFacts.GetText(_kind);
         if (_kind is SyntaxKind.EndOfLineToken or SyntaxKind.EndOfFileToken)
         {
-            text ??= string.Empty;
+            text ??= "";
         }
         else
         {
@@ -253,7 +253,7 @@ internal sealed class Lexer(SyntaxTree tree)
         {
             if (!int.TryParse(text, out var value))
             {
-                Diagnostics.ReportInvalidValue(location, text, BuiltInTypes.Int);
+                Diagnostics.ReportInvalidValue(location, text, BuiltInTypes.Int.Name);
             }
             else
             {
@@ -265,7 +265,7 @@ internal sealed class Lexer(SyntaxTree tree)
         {
             if (text.Last() == '.' || !double.TryParse(text, out var value))
             {
-                Diagnostics.ReportInvalidValue(location, text, BuiltInTypes.Double);
+                Diagnostics.ReportInvalidValue(location, text, BuiltInTypes.Double.Name);
             }
             else
             {

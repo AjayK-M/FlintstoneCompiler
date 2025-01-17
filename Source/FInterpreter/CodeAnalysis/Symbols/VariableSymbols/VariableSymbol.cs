@@ -1,11 +1,11 @@
 namespace FInterpreter.CodeAnalysis.Symbols;
 
-internal abstract class VariableSymbol(string name, bool isReadOnly, TypeSymbol type) 
-: Symbol(name), ITypedSymbol
+internal abstract class VariableSymbol(string name, bool readOnly, TypeSymbol type) 
+: Symbol(name), ITypeableSymbol
 {
     private TypeSymbol _type = type;
 
-    public bool IsReadOnly { get; } = isReadOnly;
+    public bool ReadOnly { get; } = readOnly;
 
     public TypeSymbol Type
     {

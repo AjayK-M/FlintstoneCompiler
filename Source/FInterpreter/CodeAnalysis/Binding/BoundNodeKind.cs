@@ -12,7 +12,7 @@ internal enum BoundNodeKind
     ArrayExpression,
     CallExpression,
     NewObjectExpression,
-    MemberExpression,
+    AccessExpression,
     ConversionExpression,
 
     // Statements
@@ -29,10 +29,10 @@ internal enum BoundNodeKind
     ReturnStatement,
 
     // Components
-    FileComponent,
-    RootComponent,
-    ImportComponent,
-    ClassComponent,
+    StatementComponent,
+    PropertyComponent,
     FunctionComponent,
-    StatementComponent
+    ClassComponent,
+    ImportComponent,
+    RootComponent
 }

@@ -3,8 +3,7 @@ using FInterpreter.CodeAnalysis.Symbols;
 namespace FInterpreter.CodeAnalysis.Binding;
 
 internal sealed class BoundForStatement(BoundLabel continueLabel, BoundLabel breakLabel, VariableSymbol variable,
-                                        BoundExpression startExpression, BoundExpression endExpression,
-                                        BoundStatement bodyStatement) 
+    BoundExpression startExpression, BoundExpression endExpression, BoundStatement bodyStatement) 
 : BoundLoopBaseStatement(continueLabel, breakLabel, bodyStatement)
 {
     public override BoundNodeKind Kind => BoundNodeKind.ForStatement;

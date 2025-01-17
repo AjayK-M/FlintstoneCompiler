@@ -4,11 +4,37 @@ namespace FInterpreter.CodeAnalysis.Files;
 
 internal partial class FileManager
 {
+    private record struct NodePath(string Path, string RelativePath)
+    {
+        public static implicit operator (string, string)(NodePath value)
+        {
+            return (value.Path, value.RelativePath);
+        }
+
+        public static implicit operator NodePath((string, string) value)
+        {
+            return new NodePath(value.Item1, value.Item2);
+        }
+    }
+
+    private record struct ChildNode(Node Node, string RelativePath)
+    {
+        public static implicit operator (Node, string)(ChildNode value)
+        {
+            return (value.Node, value.RelativePath);
+        }
+
+        public static implicit operator ChildNode((Node, string) value)
+        {
+            return new ChildNode(value.Item1, value.Item2);
+        }
+    }
+
     private class Node(string key)
     {
         public string Key { get; } = key;
         public List<Node> Parents { get; } = [];
-        public List<Node> Children { get; } = [];
+        public List<ChildNode> Children { get; } = [];
     }
 
     private class Graph(Node root)
@@ -16,7 +42,7 @@ internal partial class FileManager
         public Dictionary<string, Node> Nodes = new() { { root.Key, root } };
         public List<string> Order = [];
 
-        public bool HasLoops([NotNullWhen(true)] out List<List<string>>? loops)
+        public bool HasLoops([NotNullWhen(true)] out List<List<NodePath>>? loops)
         {
             loops = null;
 
@@ -30,7 +56,7 @@ internal partial class FileManager
             Order.AddRange([.. postOrder]);
 
             Nodes.ForEach(x => visited[x.Key] = false);
-            var loop = new List<string>();
+            var loop = new List<NodePath>();
             for (int i = 0; i < Nodes.Count; i++)
             {
                 var node = Nodes[Order[i]];
@@ -62,16 +88,16 @@ internal partial class FileManager
                 postOrder.Add(node.Key);
             }
 
-            void DFS(Node node)
+            void DFS(Node node, string relativePath = Constants.root)
             {
                 visited[node.Key] = true;
-                loop.Add(node.Key);
+                loop.Add((node.Key, relativePath));
 
                 foreach (var childNode in node.Children)
                 {
-                    if (visited[childNode.Key] == false)
+                    if (visited[childNode.Node.Key] == false)
                     {
-                        DFS(childNode);
+                        DFS(childNode.Node, childNode.RelativePath);
                     }
                 }
             }

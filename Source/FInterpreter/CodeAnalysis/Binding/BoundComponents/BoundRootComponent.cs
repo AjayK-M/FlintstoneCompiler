@@ -9,6 +9,7 @@ internal sealed class BoundRootComponent(ImmutableArray<BoundComponent> componen
     private ImmutableDictionary<string, BoundImportComponent>? _importComponents = null;
     private ImmutableDictionary<string, BoundClassComponent>? _classComponents = null;
     private ImmutableDictionary<string, BoundFunctionComponent>? _functionComponents = null;
+    private ImmutableDictionary<string, BoundPropertyComponent>? _propertyComponents = null;
 
     public override BoundNodeKind Kind => BoundNodeKind.RootComponent;
 
@@ -37,38 +38,21 @@ internal sealed class BoundRootComponent(ImmutableArray<BoundComponent> componen
             return _statement;
         }
     }
-    
-    public ImmutableDictionary<string, BoundImportComponent> ImportComponents
+
+    public ImmutableDictionary<string, BoundPropertyComponent> PropertyComponents
     {
         get
         {
-            if (_importComponents != null)
+            if (_propertyComponents != null)
             {
-                return _importComponents;
+                return _propertyComponents;
             }
 
-            _importComponents =  Components.Where(x => x is BoundImportComponent)
-                                           .Cast<BoundImportComponent>()
-                                           .ToImmutableDictionary(x => x.ImportVariable.Name);
+            _propertyComponents = Components.Where(x => x is BoundPropertyComponent)
+                .Cast<BoundPropertyComponent>()
+                .ToImmutableDictionary(x => x.Property.Name);
 
-            return _importComponents;
-        }
-    }
-
-    public ImmutableDictionary<string, BoundClassComponent> ClassComponents
-    {
-        get
-        {
-            if (_classComponents != null)
-            {
-                return _classComponents;
-            }
-
-            _classComponents =  Components.Where(x => x is BoundClassComponent)
-                                          .Cast<BoundClassComponent>()
-                                          .ToImmutableDictionary(x => x.Class.Name);
-
-            return _classComponents;
+            return _propertyComponents;
         }
     }
 
@@ -81,11 +65,45 @@ internal sealed class BoundRootComponent(ImmutableArray<BoundComponent> componen
                 return _functionComponents;
             }
 
-            _functionComponents =  Components.Where(x => x is BoundFunctionComponent)
-                                             .Cast<BoundFunctionComponent>()
-                                             .ToImmutableDictionary(x => x.Function.Name);
-        
+            _functionComponents = Components.Where(x => x is BoundFunctionComponent)
+                .Cast<BoundFunctionComponent>()
+                .ToImmutableDictionary(x => x.Function.Name);
+
             return _functionComponents;
+        }
+    }
+
+    public ImmutableDictionary<string, BoundClassComponent> ClassComponents
+    {
+        get
+        {
+            if (_classComponents != null)
+            {
+                return _classComponents;
+            }
+
+            _classComponents = Components.Where(x => x is BoundClassComponent)
+                .Cast<BoundClassComponent>()
+                .ToImmutableDictionary(x => x.Class.Name);
+
+            return _classComponents;
+        }
+    }
+
+    public ImmutableDictionary<string, BoundImportComponent> ImportComponents
+    {
+        get
+        {
+            if (_importComponents != null)
+            {
+                return _importComponents;
+            }
+
+            _importComponents = Components.Where(x => x is BoundImportComponent)
+                .Cast<BoundImportComponent>()
+                .ToImmutableDictionary(x => x.ImportVariable.Name);
+
+            return _importComponents;
         }
     }
 }

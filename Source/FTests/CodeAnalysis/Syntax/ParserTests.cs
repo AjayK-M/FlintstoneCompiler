@@ -32,7 +32,7 @@ public class ParserTests
             e.AssertToken(binaryOperator, binaryText);
             e.AssertNode(SyntaxKind.VariableExpression);
             e.AssertToken(SyntaxKind.IdentifierToken, "b");
-            e.AssertToken(SyntaxKind.EndOfLineToken, string.Empty);
+            e.AssertToken(SyntaxKind.EndOfLineToken, "");
         }
         else
         {
@@ -48,7 +48,7 @@ public class ParserTests
             e.AssertToken(binaryOperator, binaryText);
             e.AssertNode(SyntaxKind.VariableExpression);
             e.AssertToken(SyntaxKind.IdentifierToken, "b");
-            e.AssertToken(SyntaxKind.EndOfLineToken, string.Empty);
+            e.AssertToken(SyntaxKind.EndOfLineToken, "");
         }
     }
 
@@ -81,7 +81,7 @@ public class ParserTests
             e.AssertToken(operator2, text2);
             e.AssertNode(SyntaxKind.VariableExpression);
             e.AssertToken(SyntaxKind.IdentifierToken, "c");
-            e.AssertToken(SyntaxKind.EndOfLineToken, string.Empty);
+            e.AssertToken(SyntaxKind.EndOfLineToken, "");
         }
         else
         {
@@ -99,7 +99,7 @@ public class ParserTests
             e.AssertToken(operator2, text2);
             e.AssertNode(SyntaxKind.VariableExpression);
             e.AssertToken(SyntaxKind.IdentifierToken, "c");
-            e.AssertToken(SyntaxKind.EndOfLineToken, string.Empty);
+            e.AssertToken(SyntaxKind.EndOfLineToken, "");
         }
     }
 

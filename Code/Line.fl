@@ -1,12 +1,17 @@
-import Point from "./Point.fl";
+import Point from ".\\Point.fl";
 
-class Line(start: Point, end: Point)
+export class Line(start: Point, end: Point)
 {
-    let Start = start;
-    let End = end;
+    export Start = start;
+    export End = end;
 
-    function Length(): double
+    export function Length(): double
     {
         return Start.Distance(End);
+    }
+
+    export function Equals(other: Line): bool
+    {
+        return Start.Equals(other.Start) && End.Equals(other.End);
     }
 }

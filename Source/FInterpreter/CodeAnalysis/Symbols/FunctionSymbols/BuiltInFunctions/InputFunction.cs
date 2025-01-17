@@ -2,11 +2,11 @@ using System.Collections.Immutable;
 
 namespace FInterpreter.CodeAnalysis.Symbols;
 
-class InputFunctionSymbol : FunctionSymbol, IBuiltInFunction
+internal class InputFunction : FunctionSymbol, IBuiltInFunction
 {
-    private static readonly ImmutableArray<ParameterSymbol> _parameters = [];
+    private static readonly ImmutableArray<ParameterVariableSymbol> _parameters = [];
 
-    public InputFunctionSymbol() : base("Input", _parameters, BuiltInTypes.String) { }
+    public InputFunction() : base("Input", exported: true, _parameters, BuiltInTypes.String) { }
 
     public dynamic? Invoke(ImmutableArray<object> arguments)
     {

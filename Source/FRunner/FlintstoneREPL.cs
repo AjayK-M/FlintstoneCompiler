@@ -66,7 +66,7 @@ internal sealed class FlintstoneREPL : REPL
     }
 
     [MetaCommand("execute", "Executes the code file and displays the result")]
-    internal void EvaluateExecute(string path)
+    internal static void EvaluateExecute(string path)
     {
         var fullPath = Path.GetFullPath(path);
         if (!File.Exists(path))

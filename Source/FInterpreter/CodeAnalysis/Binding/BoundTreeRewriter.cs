@@ -24,49 +24,38 @@ internal abstract class BoundTreeRewriter
         };
     }
 
-    private bool RewriteExpressionCollection(ImmutableArray<BoundExpression?> expressions, out ImmutableArray<BoundExpression?> rewrittenExpressions)
+    private bool RewriteExpressionCollection(
+        ImmutableArray<BoundExpression> expressions, out ImmutableArray<BoundExpression> rewrittenExpressions)
     {
-        var rewrittenExpressionsBuilder = ImmutableArray.CreateBuilder<BoundExpression?>();
+        var expressionsBuilder = ImmutableArray.CreateBuilder<BoundExpression>();
         for (int i = 0; i < expressions.Length; i++)
         {
             var expression = expressions[i];
-            if (expression == null)
-            {
-                rewrittenExpressionsBuilder.Add(expression);
-                continue;
-            }
-
             var rewrittenExpression = RewriteBoundExpression(expression);
             if (rewrittenExpression != expression)
             {
-                rewrittenExpressionsBuilder.Add(rewrittenExpression);
+                expressionsBuilder.Add(rewrittenExpression);
 
                 for (int j = i + 1; j < expressions.Length; j++)
                 {
                     expression = expressions[j];
-                    if (expression == null)
-                    {
-                        rewrittenExpressionsBuilder.Add(expression);
-                        continue;
-                    }
-
                     rewrittenExpression = RewriteBoundExpression(expression);
-                    rewrittenExpressionsBuilder.Add(rewrittenExpression);
+                    expressionsBuilder.Add(rewrittenExpression);
                 }
 
                 break;
             }
 
-            rewrittenExpressionsBuilder.Add(rewrittenExpression);
+            expressionsBuilder.Add(rewrittenExpression);
 
             if (i == expressions.Length - 1)
             {
-                rewrittenExpressions = [];
+                rewrittenExpressions = expressions;
                 return false;
             }
         }
 
-        rewrittenExpressions = rewrittenExpressionsBuilder.ToImmutableArray();
+        rewrittenExpressions = expressionsBuilder.ToImmutableArray();
         return true;
     }
 
@@ -82,12 +71,10 @@ internal abstract class BoundTreeRewriter
 
     protected virtual BoundVariableExpression RewriteVariableExpression(BoundVariableExpression expression)
     {
-        var indexExpressions = expression.IndexExpressions.Cast<BoundExpression?>().ToImmutableArray();
-        var rewritten = RewriteExpressionCollection(indexExpressions, out var rewrittenExpressions);
-        var rewrittenIndexExpressions = rewrittenExpressions.Cast<BoundExpression>().ToImmutableArray();
+        var rewritten = RewriteExpressionCollection(expression.IndexExpressions, out var rewrittenIndices);
 
         return rewritten
-            ? new BoundVariableExpression(expression.Variable, rewrittenIndexExpressions)
+            ? new BoundVariableExpression(expression.Variable, rewrittenIndices)
             : expression;
     }
 
@@ -117,47 +104,43 @@ internal abstract class BoundTreeRewriter
 
     protected virtual BoundArrayExpression RewriteArrayExpression(BoundArrayExpression expression)
     {
-        var elementExpressions = expression.ElementExpressions.Cast<BoundExpression?>().ToImmutableArray();
-        bool rewritten = RewriteExpressionCollection(elementExpressions, out var rewrittenExpressions);
-        var rewrittenElementExpressions = rewrittenExpressions.Cast<BoundExpression>().ToImmutableArray();
+        bool rewritten = RewriteExpressionCollection(expression.ElementExpressions, out var rewrittenElements);
 
         return rewritten
-            ? new BoundArrayExpression(expression.Type, rewrittenElementExpressions)
+            ? new BoundArrayExpression(expression.Type, rewrittenElements)
             : expression;
     }
 
     protected virtual BoundCallExpression RewriteCallExpression(BoundCallExpression expression)
     {
-        var argumentExpressions = expression.ArgumentExpressions.Cast<BoundExpression?>().ToImmutableArray();
-        bool rewritten = RewriteExpressionCollection(argumentExpressions, out var rewrittenExpressions);
-        var rewrittenArgumentExpressions = rewrittenExpressions.Cast<BoundExpression>().ToImmutableArray();
+        var argumentsRewritten = RewriteExpressionCollection(
+            expression.ArgumentExpressions, out var rewrittenArguments);
+        var IndicesRewritten = RewriteExpressionCollection(expression.IndexExpressions, out var rewrittenIndices);
 
-        return rewritten
-            ? new BoundCallExpression(expression.Function, expression.ImportVariable, rewrittenArgumentExpressions)
+        return argumentsRewritten || IndicesRewritten
+            ? new BoundCallExpression(expression.Function, expression.ImportVariable, rewrittenArguments,
+                rewrittenIndices)
             : expression;
     }
 
     protected virtual BoundNewObjectExpression RewriteNewObjectExpression(BoundNewObjectExpression expression)
     {
-        var argumentExpressions = expression.ArgumentExpressions.Cast<BoundExpression?>().ToImmutableArray();
-        bool rewritten = RewriteExpressionCollection(argumentExpressions, out var rewrittenExpressions);
-        var rewrittenArgumentExpressions = rewrittenExpressions.Cast<BoundExpression>().ToImmutableArray();
+        bool rewritten = RewriteExpressionCollection(
+            expression.ArgumentExpressions, out var rewrittenArguments);
 
         return rewritten
-            ? new BoundNewObjectExpression(expression.Class, expression.ImportVariable, rewrittenArgumentExpressions)
+            ? new BoundNewObjectExpression(expression.Class, expression.ImportVariable, rewrittenArguments)
             : expression;
     }
 
     protected virtual BoundAccessExpression RewriteAccessExpression(BoundAccessExpression expression)
     {
         var memberExpression = RewriteBoundExpression(expression.MemberExpression);
-
-        var variableExpressions = expression.VariableExpressions.Cast<BoundExpression?>().ToImmutableArray();
-        var rewritten = RewriteExpressionCollection(variableExpressions, out var rewrittenExpressions);
-        var rewrittenVariableExpressions = rewrittenExpressions.Cast<BoundVariableExpression>().ToImmutableArray();
+        var rewritten = RewriteExpressionCollection(
+            expression.AccessExpressions, out var rewrittenAccessExpressions);
 
         return memberExpression != expression.MemberExpression || rewritten
-            ? new BoundAccessExpression(rewrittenVariableExpressions, memberExpression)
+            ? new BoundAccessExpression(rewrittenAccessExpressions, memberExpression)
             : expression;
     }
 
@@ -188,7 +171,8 @@ internal abstract class BoundTreeRewriter
         };
     }
 
-    private bool RewriteStatementCollection(ImmutableArray<BoundStatement> statements, out ImmutableArray<BoundStatement> rewrittenStatements)
+    private bool RewriteStatementCollection(
+        ImmutableArray<BoundStatement> statements, out ImmutableArray<BoundStatement> rewrittenStatements)
     {
         var rewrittenStatementsBuilder = ImmutableArray.CreateBuilder<BoundStatement>();
         for (int i = 0; i < statements.Length; i++)
@@ -211,7 +195,7 @@ internal abstract class BoundTreeRewriter
 
             if (i == statements.Length - 1)
             {
-                rewrittenStatements = [];
+                rewrittenStatements = statements;
                 return false;
             }
         }
@@ -219,7 +203,7 @@ internal abstract class BoundTreeRewriter
         rewrittenStatements = rewrittenStatementsBuilder.ToImmutableArray();
         return true;
     }
-    
+
     protected virtual BoundBlockStatement RewriteBlockStatement(BoundBlockStatement statement)
     {
         return RewriteStatementCollection(statement.Statements, out var statements)
@@ -243,11 +227,10 @@ internal abstract class BoundTreeRewriter
 
     protected virtual BoundStatement RewriteIfStatement(BoundIfStatement statement)
     {
-        var conditionExpressionsRewritten = RewriteExpressionCollection(statement.ConditionExpressions,
-                                                                        out var conditionExpressions);
-        var bodyStatementsRewritten = RewriteStatementCollection(statement.BodyStatements, out var bodyStatements);
+        var conditionsRewritten = RewriteExpressionCollection(statement.ConditionExpressions, out var conditionExpressions);
+        var bodiesRewritten = RewriteStatementCollection(statement.BodyStatements, out var bodyStatements);
 
-        return conditionExpressionsRewritten || bodyStatementsRewritten
+        return conditionsRewritten || bodiesRewritten
             ? new BoundIfStatement(conditionExpressions, bodyStatements)
             : (BoundStatement)statement;
     }

@@ -1,4 +1,4 @@
-import Polygon from "./Polygon.fl";
+import Polygon from ".\\Polygon.fl";
 
 let polygon = new Polygon();
 

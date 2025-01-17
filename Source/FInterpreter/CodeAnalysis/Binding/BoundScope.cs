@@ -35,8 +35,8 @@ internal sealed class BoundScope
         return new BoundScope(isRoot: true, parent, fileManager, scope);
     }
 
-    public T? GetAvailableSymbol<T>(string name, out ImportVariableSymbol? importVariable) 
-    where T : Symbol, IParameterizedSymbol
+    public T? GetAvailableSymbol<T>(string name, out ImportVariableSymbol? importVariable)
+    where T : Symbol, IExportableSymbol
     {
         if (TryGetImportVariable(name, out importVariable))
         {
@@ -106,6 +106,11 @@ internal sealed class BoundScope
             : throw new Exception($"Could not get the symbol with the name '{name}' from the scope.");
     }
 
+    public T? TryGetScopeSymbol<T>(string name) where T : Symbol
+    {
+        return Scope.Symbols.TryGetValue(name, out var symbol) && symbol is T tSymbol ? tSymbol : null;
+    }
+
     public T? GetDeclaredVariable<T>(string name) where T : VariableSymbol
     {
         var declaredSymbol = _declaredSymbols.TryGetValue(name, out var symbol) && symbol is T tSymbol
@@ -147,9 +152,9 @@ internal sealed class BoundScope
     private bool TryGetImportVariable(string name, [NotNullWhen(true)] out ImportVariableSymbol? importVariable)
     {
         var root = this;
-        while (root._parent != null)
+        while (!root._isRoot)
         {
-            root = root._parent;
+            root = root._parent ?? throw new Exception("Could not get the root bound scope.");
         }
 
         try

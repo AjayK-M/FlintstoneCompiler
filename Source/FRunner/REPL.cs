@@ -73,7 +73,7 @@ internal abstract class REPL
         {
             _lineRenderer = lineRenderer;
             _document = document;
-            _document.Add(string.Empty);
+            _document.Add("");
             _document.CollectionChanged += SubmissionDocumentChanged;
 
             _cursorTop = Console.CursorTop;
@@ -287,7 +287,7 @@ internal abstract class REPL
             string prefix = _document[CurrentLine][..CurrentCharacter];
             string suffix = _document[CurrentLine][CurrentCharacter..];
 
-            _document.Insert(CurrentLine, string.Empty);
+            _document.Insert(CurrentLine, "");
             _document[CurrentLine] = prefix;
             _document[CurrentLine + 1] = suffix;
 
@@ -395,7 +395,7 @@ internal abstract class REPL
             CurrentLine = 0;
 
             _document.Clear();
-            _document.Add(string.Empty);
+            _document.Add("");
         }
 
         private void HandleTab()

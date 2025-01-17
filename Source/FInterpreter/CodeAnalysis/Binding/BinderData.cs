@@ -25,13 +25,14 @@ internal sealed class BinderData
         Function = function;
     }
 
-    public BinderData(BinderData _base, SyntaxTree tree, Binder baseBinder, string className)
+    public BinderData(BinderData _base, SyntaxTree tree, Binder baseBinder, string className, bool checkAccess)
     {
         FileManager = _base.FileManager;
         Tree = tree;
         Function = _base.Function;
         BaseBinder = baseBinder;
         ClassName = className;
+        CheckAccess = checkAccess;
     }
 
     public SyntaxTree Tree { get; }
@@ -39,4 +40,5 @@ internal sealed class BinderData
     public FunctionSymbol? Function { get; } = null;
     public Binder? BaseBinder { get; } = null;
     public string? ClassName { get; } = null;
+    public bool CheckAccess { get; } = false;
 }

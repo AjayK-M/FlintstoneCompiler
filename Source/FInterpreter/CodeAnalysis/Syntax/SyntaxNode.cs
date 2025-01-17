@@ -1,4 +1,5 @@
 using System.Reflection;
+using FInterpreter.CodeAnalysis.IO;
 using FInterpreter.CodeAnalysis.Text;
 
 namespace FInterpreter.CodeAnalysis.Syntax;
@@ -84,8 +85,8 @@ internal abstract class SyntaxNode(SyntaxTree tree)
             {
                 Console.ForegroundColor = ConsoleColor.DarkCyan;
             }
-            textWriter.Write(" ");
-            textWriter.Write(token.Value.ToString() ?? string.Empty);
+            textWriter.WriteSpace();
+            textWriter.Write(token.Value.ToString() ?? "");
         }
 
         if (isToConsole)

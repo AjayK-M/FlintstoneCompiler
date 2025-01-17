@@ -6,7 +6,7 @@ namespace FInterpreter.CodeAnalysis.Binding;
 internal sealed class BoundUnaryOperator
 {
     private BoundUnaryOperator(SyntaxKind syntaxKind, BoundUnaryOperatorKind operatorKind, TypeSymbol operandType,
-                               TypeSymbol resultType)
+        TypeSymbol resultType)
     {
         SyntaxKind = syntaxKind;
         OperatorKind = operatorKind;

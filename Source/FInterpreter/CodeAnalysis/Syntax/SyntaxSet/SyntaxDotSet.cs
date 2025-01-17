@@ -1,11 +1,10 @@
 namespace FInterpreter.CodeAnalysis.Syntax;
 
-internal sealed class SyntaxDotSet(SyntaxTree tree, SyntaxToken? periodToken,
-    SyntaxVariableExpression variableExpression)
+internal sealed class SyntaxDotSet(SyntaxTree tree, SyntaxExpression expression, SyntaxToken periodToken)
 : SyntaxSet(tree)
 {
     public override SyntaxKind Kind => SyntaxKind.DotSet;
 
-    public SyntaxToken? PeriodToken { get; } = periodToken;
-    public SyntaxVariableExpression VariableExpression { get; } = variableExpression;
+    public SyntaxExpression Expression { get; } = expression;
+    public SyntaxToken PeriodToken { get; } = periodToken;
 }

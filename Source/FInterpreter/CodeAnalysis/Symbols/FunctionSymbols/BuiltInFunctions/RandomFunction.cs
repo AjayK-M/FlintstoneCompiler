@@ -2,16 +2,16 @@ using System.Collections.Immutable;
 
 namespace FInterpreter.CodeAnalysis.Symbols;
 
-class RandomFunctionSymbol : FunctionSymbol, IBuiltInFunction
+internal class RandomFunction : FunctionSymbol, IBuiltInFunction
 {
-    private static readonly ImmutableArray<ParameterSymbol> _parameters =
+    private static readonly ImmutableArray<ParameterVariableSymbol> _parameters =
     [
-        new ParameterSymbol("max", BuiltInTypes.Int)
+        new ParameterVariableSymbol("max", BuiltInTypes.Int)
     ];
 
     private readonly Random _random = new();
 
-    public RandomFunctionSymbol() : base("Random", _parameters, BuiltInTypes.Int) { }
+    public RandomFunction() : base("Random", exported: true, _parameters, BuiltInTypes.Int) { }
 
     public dynamic? Invoke(ImmutableArray<object> arguments)
     {

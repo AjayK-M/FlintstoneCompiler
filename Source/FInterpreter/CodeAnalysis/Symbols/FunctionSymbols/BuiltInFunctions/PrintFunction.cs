@@ -2,14 +2,14 @@ using System.Collections.Immutable;
 
 namespace FInterpreter.CodeAnalysis.Symbols;
 
-class PrintFunctionSymbol : FunctionSymbol, IBuiltInFunction
+internal class PrintFunction : FunctionSymbol, IBuiltInFunction
 {
-    private static readonly ImmutableArray<ParameterSymbol> _parameters =
+    private static readonly ImmutableArray<ParameterVariableSymbol> _parameters =
     [
         new("text", BuiltInTypes.String)
     ];
 
-    public PrintFunctionSymbol() : base("Print", _parameters, BuiltInTypes.Void) { }
+    public PrintFunction() : base("Print", exported: true, _parameters, BuiltInTypes.Void) { }
 
     public dynamic? Invoke(ImmutableArray<object> arguments)
     {

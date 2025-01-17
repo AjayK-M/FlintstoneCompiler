@@ -4,7 +4,7 @@ using FInterpreter.CodeAnalysis.Symbols;
 namespace FInterpreter.CodeAnalysis.Binding;
 
 internal sealed class BoundNewObjectExpression(ClassSymbol @class, ImportVariableSymbol? importVariable,
-                                               ImmutableArray<BoundExpression> argumentExpressions) 
+    ImmutableArray<BoundExpression> argumentExpressions) 
 : BoundExpression
 {
     public override BoundNodeKind Kind => BoundNodeKind.NewObjectExpression;

@@ -1,6 +1,6 @@
 namespace FInterpreter.CodeAnalysis.Symbols;
 
-internal interface ITypedSymbol
+internal interface ITypeableSymbol
 {
     TypeSymbol Type { get; }
 }

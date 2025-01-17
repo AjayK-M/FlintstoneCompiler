@@ -101,8 +101,8 @@ public class LexerTest
     private static IEnumerable<(SyntaxKind syntaxKind, string text)> GetSyntaxTokens()
     {
         var fixedTokens = Enum.GetValues(typeof(SyntaxKind)).Cast<SyntaxKind>()
-                              .Select(static k => (syntaxKind: k, text: SyntaxFacts.GetText(k) ?? string.Empty))
-                              .Where(static t => !SyntaxFacts.IsCompound(t.syntaxKind) && t.text != string.Empty);
+                              .Select(static k => (syntaxKind: k, text: SyntaxFacts.GetText(k) ?? ""))
+                              .Where(static t => !SyntaxFacts.IsCompound(t.syntaxKind) && t.text != "");
 
         var dynamicTokens = new[]
         {

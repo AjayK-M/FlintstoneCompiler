@@ -1,5 +1,5 @@
-import Point from "./../Support/Point.fl";
-import GetPoint from "./../Support/Point.fl";
+import Point from ".\\..\\Support\\Point.fl";
+import GetPoint from ".\\..\\Support\\Point.fl";
 
 function IntegerDeclaration(a: int): int
 {

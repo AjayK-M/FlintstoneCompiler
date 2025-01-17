@@ -1,9 +1,9 @@
 namespace FInterpreter.CodeAnalysis.Syntax;
 
-internal sealed class SyntaxVariableStatement(SyntaxTree _tree, SyntaxToken keyword, SyntaxToken identifierToken,
-    SyntaxToken? colonToken, SyntaxTypeSet? typeSet, SyntaxToken equalsOperator, SyntaxExpression sourceExpression,
+internal sealed class SyntaxVariableStatement(SyntaxTree tree, SyntaxToken keyword, SyntaxToken identifierToken,
+    SyntaxToken? colonToken, SyntaxTypeSet? typeSet, SyntaxToken equalsToken, SyntaxExpression sourceExpression,
     SyntaxToken endOfLineToken) 
-: SyntaxStatement(_tree)
+: SyntaxStatement(tree)
 {
     public override SyntaxKind Kind => SyntaxKind.VariableStatement;
 
@@ -11,7 +11,7 @@ internal sealed class SyntaxVariableStatement(SyntaxTree _tree, SyntaxToken keyw
     public SyntaxToken IdentifierToken { get; } = identifierToken;
     public SyntaxToken? ColonToken { get; } = colonToken;
     public SyntaxTypeSet? TypeSet { get; } = typeSet;
-    public SyntaxToken EqualsOperator { get; } = equalsOperator;
+    public SyntaxToken EqualsToken { get; } = equalsToken;
     public SyntaxExpression SourceExpression { get; } = sourceExpression;
     public SyntaxToken EndOfLineToken { get; } = endOfLineToken;
 }

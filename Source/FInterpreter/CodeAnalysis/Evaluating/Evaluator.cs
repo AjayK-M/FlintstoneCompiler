@@ -29,14 +29,15 @@ internal sealed class Evaluator
 
     public void Evaluate()
     {
-        LinkImportVariableSymbols();
+        LinkImportVariables();
+        InitializeProperties();
 
         // The return value from the evaluate statement will always be null 
         // as the root statement is a block statement without any expected return value.
         _ = EvaluateStatement(Data.Root.Statement);
     }
 
-    private void LinkImportVariableSymbols()
+    private void LinkImportVariables()
     {
         var importComponents = Data.Root.ImportComponents;
         if (importComponents.Count == 0)
@@ -52,6 +53,16 @@ internal sealed class Evaluator
             evaluator.Evaluate();
 
             Data.SetGlobalVariable(importVariable.Name, evaluator);
+        }
+    }
+
+    private void InitializeProperties()
+    {
+        foreach (var propertyComponent in Data.Root.PropertyComponents.Values)
+        {
+            var property = propertyComponent.Property;
+            var value = EvaluateExpression(propertyComponent.SourceExpression);
+            Data.SetPropertyVariable(property.Name, value);
         }
     }
 
@@ -127,13 +138,14 @@ internal sealed class Evaluator
         var expression = statement.SourceExpression;
         var value = EvaluateExpression(expression, GetType(statement.Variable.Type));
 
-        if (statement.Variable.Kind is SymbolKind.GlobalVariable)
+        switch (statement.Variable.Kind)
         {
-            Data.SetGlobalVariable(statement.Variable.Name, value);
-        }
-        else
-        {
-            Data.SetLocalVariable(statement.Variable.Name, value);
+            case SymbolKind.GlobalVariable:
+                Data.SetGlobalVariable(statement.Variable.Name, value);
+                break;
+            default:
+                Data.SetLocalVariable(statement.Variable.Name, value);
+                break;
         }
     }
 
@@ -193,24 +205,30 @@ internal sealed class Evaluator
     {
         GetVariableAndIndices(expression, out VariableSymbol variable, out ImmutableArray<int> indices);
 
-        return variable.Kind is SymbolKind.GlobalVariable
+        return variable.Kind is SymbolKind.PropertyVariable
+            ? Data.GetPropertyVariable(variable.Name, indices)
+            : variable.Kind is SymbolKind.GlobalVariable
             ? Data.GetGlobalVariable(variable.Name, indices)
             : Data.GetLocalVariable(variable.Name, indices);
     }
 
     private object? EvaluateAssignmentExpression(BoundAssignmentExpression expression)
     {
-        GetVariableAndIndices(expression.VariableExpression, out VariableSymbol variable,
-            out ImmutableArray<int> indices);
+        var variableExpression = expression.VariableExpression;
+        GetVariableAndIndices(variableExpression, out VariableSymbol variable, out ImmutableArray<int> indices);
 
-        var value = EvaluateExpression(expression.SourceExpression, GetType(expression.VariableExpression.Type));
-        if (variable.Kind is SymbolKind.GlobalVariable)
+        var value = EvaluateExpression(expression.SourceExpression, GetType(variableExpression.Type));
+        switch (variable.Kind)
         {
-            Data.AssignGlobalVariable(variable.Name, indices, value);
-        }
-        else
-        {
-            Data.AssignLocalVariable(variable.Name, indices, value);
+            case SymbolKind.PropertyVariable:
+                Data.AssignPropertyVariable(variable.Name, indices, value);
+                break;
+            case SymbolKind.GlobalVariable:
+                Data.AssignGlobalVariable(variable.Name, indices, value);
+                break;
+            default:
+                Data.AssignLocalVariable(variable.Name, indices, value);
+                break;
         }
 
         return value;
@@ -352,7 +370,7 @@ internal sealed class Evaluator
         // The base needs to be set to null to ensure any subsequent call uses the current evaluator for the arguments.
         _base = null;
 
-        var arguments = ImmutableArray.CreateBuilder<Tuple<ParameterSymbol, object>>();
+        var arguments = ImmutableArray.CreateBuilder<Tuple<ParameterVariableSymbol, object>>();
         for (int i = 0; i < function.Parameters.Length; i++)
         {
             var parameter = function.Parameters[i];
@@ -369,7 +387,7 @@ internal sealed class Evaluator
         }
         else
         {
-            var boundStatement = Data.GetFunctionBody(function.Name, out var evaluator);
+            var bodyStatement = Data.GetFunctionBody(function.Name, out var evaluator);
 
             evaluator ??= this;
 
@@ -377,7 +395,16 @@ internal sealed class Evaluator
             var locals = new Dictionary<string, object?>(argumentPairs);
             evaluator.Data.PushToLocalStack(locals);
 
-            var result = evaluator.EvaluateStatement(boundStatement);
+            var result = evaluator.EvaluateStatement(bodyStatement);
+
+            var indices = GetIndices(expression.IndexExpressions);
+            if (indices.Length > 0)
+            {
+                var arrayData = result as ArrayData
+                    ?? throw new Exception($"The function '{function.Name}' does not return an array.");
+
+                result = arrayData.GetValue([.. indices]);
+            }
 
             evaluator.Data.PopFromLocalStack();
 
@@ -391,17 +418,24 @@ internal sealed class Evaluator
     {
         ClassSymbol @class = expression.Class;
 
-        var classProgram = Data.GetClassBody(@class.Name, out var evaluator);
-        var classEvaluator = new Evaluator(evaluator, Data.FileManager, classProgram, @class);
+        var argumentEvaluator = _base ?? this;
+
+        // Only the first call from the base will have arguments that needs to be evaluated in the base.
+        // The base needs to be set to null to ensure any subsequent call uses the current evaluator for the arguments.
+        _base = null;
 
         var globals = new Dictionary<string, object?>();
         for (int i = 0; i < expression.ArgumentExpressions.Length; i++)
         {
             var parameter = @class.Parameters[i];
-            var value = EvaluateExpression(expression.ArgumentExpressions[i]);
+            var value = argumentEvaluator.EvaluateExpression(expression.ArgumentExpressions[i], GetType(parameter.Type));
 
             globals.Add(parameter.Name, value);
         }
+
+        var classProgram = Data.GetClassBody(@class.Name, out var evaluator);
+        var parent = evaluator ?? this;
+        var classEvaluator = new Evaluator(parent, Data.FileManager, classProgram, @class);
 
         foreach (var variablePair in globals)
         {
@@ -414,22 +448,19 @@ internal sealed class Evaluator
 
     private object? EvaluateAccessExpression(BoundAccessExpression expression)
     {
-        Evaluator? evaluator = null;
-        foreach (var variableExpression in expression.VariableExpressions)
+        Evaluator evaluator = this;
+        foreach (var accessExpression in expression.AccessExpressions)
         {
-            GetVariableAndIndices(variableExpression, out VariableSymbol variable, out ImmutableArray<int> indices);
+            evaluator._base = this;
+            var value = evaluator.EvaluateExpression(accessExpression);
 
-            var evaluationData = evaluator == null ? Data : evaluator.Data;
-
-            var value = variable.Kind is SymbolKind.GlobalVariable
-                ? evaluationData.GetGlobalVariable(variable.Name, indices)
-                : evaluationData.GetLocalVariable(variable.Name, indices);
             if (value is null || value is not Evaluator)
             {
-                throw new Exception($"Unexpected class instance: '{variable.Name}'.");
+                throw new Exception($"Unexpected class instance.");
             }
 
-            evaluator = value as Evaluator;
+            evaluator._base = null;
+            evaluator = (Evaluator)value;
         }
 
         if (evaluator == null)
@@ -437,7 +468,9 @@ internal sealed class Evaluator
             throw new Exception("Could not get the evaluator for the access expression.");
         }
 
-        if (evaluator != this && expression.MemberExpression is BoundCallExpression)
+        if (evaluator != this
+            && (expression.MemberExpression is BoundCallExpression
+                || expression.MemberExpression is BoundNewObjectExpression))
         {
             evaluator._base = this;
         }
@@ -488,9 +521,14 @@ internal sealed class Evaluator
         out ImmutableArray<int> indices)
     {
         variable = expression.Variable;
+        indices = GetIndices(expression.IndexExpressions);
+    }
 
+    private ImmutableArray<int> GetIndices(ImmutableArray<BoundExpression> indexExpressions)
+    {
+        ImmutableArray<int> indices;
         var indexBuilder = ImmutableArray.CreateBuilder<int>();
-        foreach (var indexExpression in expression.IndexExpressions)
+        foreach (var indexExpression in indexExpressions)
         {
             var index = EvaluateExpression(indexExpression, typeof(int)) as int?
                 ?? throw new Exception($"The evaluated value is not of the type <{BuiltInTypes.Int}>.");
@@ -499,5 +537,6 @@ internal sealed class Evaluator
         }
 
         indices = indexBuilder.ToImmutableArray();
+        return indices;
     }
 }

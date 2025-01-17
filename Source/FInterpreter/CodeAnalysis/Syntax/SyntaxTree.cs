@@ -26,7 +26,7 @@ public sealed partial class SyntaxTree
         var tokens = new List<SyntaxToken>();
 
         var sourceText = SourceText.From(text);
-        _ = new SyntaxTree(sourceText, path: "root", ParseToken);
+        _ = new SyntaxTree(sourceText, path: Constants.root, ParseToken);
 
         return tokens;
 
@@ -60,7 +60,7 @@ public sealed partial class SyntaxTree
         var syntaxTokens = ParseTokens(text);
         foreach (var syntaxToken in syntaxTokens)
         {
-            string tokenText = syntaxToken.Text ?? string.Empty;
+            string tokenText = syntaxToken.Text ?? "";
             var kind = syntaxToken.Kind;
 
             switch (kind)
@@ -76,7 +76,7 @@ public sealed partial class SyntaxTree
                     tokens.Add((tokenText, TokenKind.Identifier));
                     break;
                 case SyntaxKind.EndOfLineToken:
-                    tokens.Add((";", TokenKind.EndOfLine));
+                    tokens.Add((Constants.SemiColon, TokenKind.EndOfLine));
                     break;
                 default:
                     if (SyntaxFacts.IsOperator(kind))
@@ -103,7 +103,7 @@ public sealed partial class SyntaxTree
         return tokens;
     }
 
-    private static SyntaxTree Parse(SourceText sourceText, string path = "root")
+    private static SyntaxTree Parse(SourceText sourceText, string path = Constants.root)
     {
         return new SyntaxTree(sourceText, path, Parse);
 

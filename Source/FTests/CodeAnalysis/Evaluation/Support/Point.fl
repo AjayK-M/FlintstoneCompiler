@@ -1,9 +1,9 @@
-class Point(x: double, y: double)
+export class Point(x: double, y: double)
 {
-    let X = x;
-    let Y = y;
+    export X = x;
+    export Y = y;
 
-    function Distance(other: Point): double
+    export function Distance(other: Point): double
     {
         let a: double = (x - other.x) ^ 2;
         let b: double = (y - other.y) ^ 2;
@@ -15,8 +15,7 @@ class Point(x: double, y: double)
 }
 
 let point = new Point(3, 4);
-
-function GetPoint(): Point
+export function GetPoint(): Point
 {
     return point;
 }

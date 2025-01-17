@@ -1,7 +1,7 @@
-import Point from "./Point.fl";
-import Line from "./Line.fl";
+import Point from ".\\Point.fl";
+import Line from ".\\Line.fl";
 
-class Polygon()
+export class Polygon()
 {
     let points = [ new Point(0, 0), new Point(1, 0), new Point(1, 1), new Point(0, 1) ];
     let lines = CreateLines();

@@ -59,6 +59,7 @@ internal enum SyntaxKind
     ImportKeyword,
     FromKeyword,
     AsKeyword,
+    ExportKeyword,
 
     // Compound
     ElseIfCompound,
@@ -96,10 +97,10 @@ internal enum SyntaxKind
     ReturnStatement,
 
     // Components
-    FileComponent,
-    RootComponent,
-    ImportComponent,
-    ClassComponent,
+    StatementComponent,
+    PropertyComponent,
     FunctionComponent,
-    StatementComponent
+    ClassComponent,
+    ImportComponent,
+    RootComponent
 }

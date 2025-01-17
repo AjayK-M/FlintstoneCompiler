@@ -1,0 +1,17 @@
+namespace FInterpreter.CodeAnalysis.Syntax;
+
+internal sealed class SyntaxPropertyComponent(SyntaxTree tree, SyntaxToken exportToken, SyntaxToken identifierToken,
+    SyntaxToken? colonToken, SyntaxTypeSet? typeSet, SyntaxToken equalsToken, SyntaxExpression sourceExpression,
+    SyntaxToken endOfLineToken)
+: SyntaxComponent(tree)
+{
+    public override SyntaxKind Kind => SyntaxKind.PropertyComponent;
+
+    public SyntaxToken ExportToken { get; } = exportToken;
+    public SyntaxToken IdentifierToken { get; } = identifierToken;
+    public SyntaxToken? ColonToken { get; } = colonToken;
+    public SyntaxTypeSet? TypeSet { get; } = typeSet;
+    public SyntaxToken EqualsToken { get; } = equalsToken;
+    public SyntaxExpression SourceExpression { get; } = sourceExpression;
+    public SyntaxToken EndOfLineToken { get; } = endOfLineToken;
+}

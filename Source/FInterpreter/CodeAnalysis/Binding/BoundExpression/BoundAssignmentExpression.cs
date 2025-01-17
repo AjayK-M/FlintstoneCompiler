@@ -2,7 +2,8 @@ using FInterpreter.CodeAnalysis.Symbols;
 
 namespace FInterpreter.CodeAnalysis.Binding;
 
-internal sealed class BoundAssignmentExpression(BoundVariableExpression variableExpression, BoundExpression sourceExpression) 
+internal sealed class BoundAssignmentExpression(
+    BoundVariableExpression variableExpression, BoundExpression sourceExpression) 
 : BoundExpression
 {
     public override TypeSymbol Type => SourceExpression.Type;
