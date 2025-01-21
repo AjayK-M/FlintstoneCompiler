@@ -22,11 +22,6 @@ internal sealed class DiagnosticBag : IEnumerable<Diagnostic>
         _diagnostics.AddRange(diagnostics._diagnostics);
     }
 
-    public void AddRange(IEnumerable<Diagnostic> diagnostics)
-    {
-        _diagnostics.AddRange(diagnostics);
-    }
-
     private void Report(TextLocation location, string message)
     {
         var diagnostic = new Diagnostic(location, message);

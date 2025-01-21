@@ -541,7 +541,8 @@ internal sealed class Parser
         var enclosedExpression = ParseExpression();
         var closeParenthesisToken = MatchToken(SyntaxKind.CloseParenthesisToken);
 
-        return new SyntaxParenthesisExpression(_tree, openParenthesisToken, enclosedExpression, closeParenthesisToken);
+        return new SyntaxParenthesisExpression(
+            _tree, openParenthesisToken, enclosedExpression, closeParenthesisToken);
     }
 
     private SyntaxExpression ParseAccessExpression()

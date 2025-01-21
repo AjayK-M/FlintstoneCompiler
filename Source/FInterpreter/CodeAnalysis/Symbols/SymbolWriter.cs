@@ -58,6 +58,7 @@ internal static class SymbolWriter
     {
         textWriter.WriteIdentifier(symbol.Name);
         textWriter.WritePunctuation(SyntaxFacts.GetText(SyntaxKind.ColonToken));
+        textWriter.WriteSpace();
         symbol.Type.WriteTo(textWriter);
     }
 
@@ -66,6 +67,7 @@ internal static class SymbolWriter
         textWriter.WriteKeyword(SyntaxFacts.GetText(SyntaxKind.ImportKeyword));
         textWriter.WriteSpace();
         textWriter.WriteIdentifier(symbol.Name);
+        textWriter.WriteSpace();
         textWriter.WriteKeyword(SyntaxFacts.GetText(SyntaxKind.FromKeyword));
         textWriter.WriteSpace();
         textWriter.WriteString(symbol.Path);
@@ -118,6 +120,7 @@ internal static class SymbolWriter
     private static void WriteClassSymbol(ClassSymbol symbol, TextWriter textWriter)
     {
         textWriter.WriteKeyword(SyntaxFacts.GetText(SyntaxKind.ClassKeyword));
+        textWriter.WriteSpace();
         textWriter.WriteIdentifier(symbol.Name);
         WriteParameters(symbol, textWriter);
     }

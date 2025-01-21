@@ -10,9 +10,10 @@ public sealed class Interpreter
 {
     private static Interpreter? _current;
     private static Result? _lastResult = null;
+    private static Result? _emitResult = null;
 
     private SyntaxTree _tree;
-    private readonly bool _loadSymbols;
+    private bool _loadSymbols;
     private FileManager? _fileManager = null;
     private FileManager? _previousFileManager = null;
 
@@ -36,9 +37,10 @@ public sealed class Interpreter
         }
     }
 
-    private void Next(SyntaxTree tree)
+    private void Next(SyntaxTree tree, bool loadSymbols)
     {
         _tree = tree;
+        _loadSymbols = loadSymbols;
         _fileManager = null;
     }
 
@@ -52,7 +54,7 @@ public sealed class Interpreter
         var diagnostics = FileManager.GetDiagnostics();
         if (diagnostics.Any())
         {
-            return new Result(FileManager, program, null, [.. diagnostics]);
+            return new Result(_lastResult, FileManager, program, null, [.. diagnostics]);
         }
 
         if (!isTest)
@@ -69,16 +71,17 @@ public sealed class Interpreter
             _previousFileManager = FileManager;
         }
 
-        return new Result(FileManager, program, evaluator, [.. diagnostics]);
+        return new Result(_lastResult, FileManager, program, evaluator, [.. diagnostics]);
     }
 
-    public static Result? Interpret(SyntaxTree tree, bool loadSymbols)
+    public static Result Interpret(SyntaxTree tree, bool loadSymbols)
     {
         _current ??= new Interpreter(tree, loadSymbols);
-        _current.Next(tree);
+        _current.Next(tree, loadSymbols);
 
         var result = _current.Interpret();
         _lastResult = loadSymbols ? result : _lastResult;
+        _emitResult = result;
 
         return result;
     }
@@ -89,18 +92,26 @@ public sealed class Interpreter
     }
 
     public static IEnumerable<Symbol> ListSymbols()
-    {
-        return _lastResult?.ListSymbols() ?? [];
+    {        
+        var symbols = new List<Symbol>();
+        var result = _lastResult;
+        while (result != null)
+        {
+            symbols.AddRange(result.ListSymbols());
+            result = result.Parent;
+        }
+
+        return symbols;
     }
 
     public static void EmitSyntaxTree(TextWriter textWriter)
     {
-        _lastResult?.EmitSyntaxTree(textWriter);
+        _emitResult?.EmitSyntaxTree(textWriter);
     }
 
     public static void EmitProgramTree(TextWriter textWriter)
     {
-        _lastResult?.EmitProgramTree(textWriter);
+        _emitResult?.EmitProgramTree(textWriter);
     }
 
     public static void EmitProgramTree(TextWriter textWriter, string name)

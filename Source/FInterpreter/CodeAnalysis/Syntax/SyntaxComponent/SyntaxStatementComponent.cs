@@ -7,4 +7,3 @@ internal sealed class SyntaxStatementComponent(SyntaxTree tree, SyntaxStatement 
 
     public SyntaxStatement Statement { get; } = statement;
 }
-

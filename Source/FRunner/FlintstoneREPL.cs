@@ -66,7 +66,7 @@ internal sealed class FlintstoneREPL : REPL
     }
 
     [MetaCommand("execute", "Executes the code file and displays the result")]
-    internal static void EvaluateExecute(string path)
+    internal void EvaluateExecute(string path)
     {
         var fullPath = Path.GetFullPath(path);
         if (!File.Exists(path))
@@ -114,19 +114,20 @@ internal sealed class FlintstoneREPL : REPL
         Interpret(tree, _showTree, _showProgram);
     }
 
-    private void Load(string path)
+    private static void Load(string path)
     {
         var tree = SyntaxTree.Load(path);
         Interpret(tree, showTree: false, showProgram: false);
     }
 
-    private static void Execute(string path)
+    private void Execute(string path)
     {
         var tree = SyntaxTree.Load(path);
-        Interpret(tree, showTree: false, showProgram: false, loadSymbols: false);
+        Interpret(tree, _showTree, _showProgram, loadSymbols: false);
     }
 
-    private static void Interpret(SyntaxTree tree, bool showTree, bool showProgram, bool loadSymbols = true)
+    private static void Interpret(
+        SyntaxTree tree, bool showTree, bool showProgram, bool loadSymbols = true)
     {
         var result = Interpreter.Interpret(tree, loadSymbols);
         if (result?.Diagnostics.Any() ?? false)
@@ -135,19 +136,19 @@ internal sealed class FlintstoneREPL : REPL
         }
         else
         {
+            if (showTree)
+            {
+                Interpreter.EmitSyntaxTree(Console.Out);
+            }
+
+            if (showProgram)
+            {
+                Interpreter.EmitProgramTree(Console.Out);
+            }
+
             if (loadSymbols)
             {
                 SaveSubmission(tree);
-
-                if (showTree)
-                {
-                    Interpreter.EmitSyntaxTree(Console.Out);
-                }
-
-                if (showProgram)
-                {
-                    Interpreter.EmitProgramTree(Console.Out);
-                }
             }
         }
     }
@@ -174,7 +175,7 @@ internal sealed class FlintstoneREPL : REPL
         File.WriteAllText(fileName, tree.ToString());
     }
 
-    private void LoadSubmissions()
+    private static void LoadSubmissions()
     {
         _loadingSubmissions = true;
 
