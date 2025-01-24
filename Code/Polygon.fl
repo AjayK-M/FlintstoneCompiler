@@ -16,12 +16,12 @@ export class Polygon()
         return [ lineA, lineB, lineC, lineD ]; 
     }
 
-    function GetStartPoint(): Point
+    export function GetStartPoint(): Point
     {
         return points[0];
     }
 
-    function GetNextPoint(current: Point): Point
+    export function GetNextPoint(current: Point): Point
     {
         for i = 0 to 3
         {
@@ -42,7 +42,7 @@ export class Polygon()
         return points[0];
     }
 
-    function GetPreviousPoint(current: Point): Point
+    export function GetPreviousPoint(current: Point): Point
     {
         for i = 0 to 3
         {
