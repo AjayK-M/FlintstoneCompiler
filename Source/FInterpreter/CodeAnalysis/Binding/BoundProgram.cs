@@ -4,8 +4,8 @@ using FInterpreter.CodeAnalysis.Syntax;
 
 namespace FInterpreter.CodeAnalysis.Binding;
 
-internal sealed class BoundProgram(BoundProgram? parent, SyntaxTree tree, Scope scope, DiagnosticBag diagnostics,
-    BoundRootComponent root)
+internal sealed class BoundProgram(BoundProgram? parent, SyntaxTree tree, Scope scope, BoundRootComponent root,
+    DiagnosticBag diagnostics)
 {
     public BoundProgram? Parent { get; } = parent;
     public SyntaxTree Tree { get; } = tree;

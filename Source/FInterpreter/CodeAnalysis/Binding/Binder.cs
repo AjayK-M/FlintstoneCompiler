@@ -36,12 +36,12 @@ internal sealed class Binder
 
         if (fileManager.GetDiagnostics().Any())
         {
-            return new BoundProgram(parent, tree, boundScope.Scope, [], new([], path));
+            return new BoundProgram(parent, tree, boundScope.Scope, new([], path), []);
         }
 
         var binder = new Binder(boundScope, new BinderData(fileManager, tree));
         var root = binder.BindRootComponent(tree.Root);
-        return new BoundProgram(parent, tree, boundScope.Scope, binder.Diagnostics, root);
+        return new BoundProgram(parent, tree, boundScope.Scope, root, binder.Diagnostics);
     }
 
     private BoundRootComponent BindRootComponent(SyntaxRootComponent syntaxRoot)
@@ -58,7 +58,7 @@ internal sealed class Binder
                 SyntaxPropertyComponent syntaxPropertyComponent => BindPropertyComponent(syntaxPropertyComponent),
                 SyntaxFunctionComponent syntaxFunctionComponent => BindFunctionComponent(syntaxFunctionComponent),
                 SyntaxClassComponent syntaxClassComponent => BindClassComponent(syntaxClassComponent),
-                SyntaxStatementComponent syntaxStatementComponent => BindStatementComponent(syntaxStatementComponent),   
+                SyntaxStatementComponent syntaxStatementComponent => BindStatementComponent(syntaxStatementComponent),
                 _ => throw new Exception($"Unexpected component kind: {syntaxComponent.Kind}.")
             };
 
@@ -794,28 +794,28 @@ internal sealed class Binder
         return new BoundConversionExpression(toType, expression);
     }
 
-    private void BindArray(ArrayTypeSymbol variableType, SyntaxExpression syntaxExpression,
-        BoundExpression expression)
+    private void BindArray(ArrayTypeSymbol arrayType, SyntaxExpression syntaxExpression, BoundExpression expression)
     {
         if (syntaxExpression is not SyntaxArrayExpression syntaxArrayExpression
             || expression is not BoundArrayExpression arrayExpression
             || arrayExpression.Type is not ArrayTypeSymbol expressionType)
         {
-            Diagnostics.ReportCannotConvert(syntaxExpression.Location, expression.Type.Name, variableType.Name);
+            Diagnostics.ReportCannotConvert(syntaxExpression.Location, expression.Type.Name, arrayType.Name);
             return;
         }
 
-        if (variableType == expressionType)
+        if (arrayType == expressionType)
         {
             return;
         }
 
-        SyntaxExpression[][] currentSyntaxArrays = [[.. syntaxArrayExpression.ArraySets.Select(static x => x.ElementExpression)]];
+        SyntaxExpression[][] currentSyntaxArrays =
+            [[.. syntaxArrayExpression.ArraySets.Select(static x => x.ElementExpression)]];
         BoundExpression[][] currentBoundArrays = [[.. arrayExpression.ElementExpressions]];
 
-        for (int i = variableType.Dimension; i > 0; i--)
+        for (int i = arrayType.Dimension; i > 0; i--)
         {
-            var type = i == 1 ? variableType.Type : variableType.Type.GetArrayType(i - 1);
+            var type = i == 1 ? arrayType.Type : arrayType.Type.GetArrayType(i - 1);
 
             List<SyntaxExpression[]> nextSyntaxArrays = new(currentBoundArrays.Length);
             List<BoundExpression[]> nextBoundArrays = new(currentBoundArrays.Length);
