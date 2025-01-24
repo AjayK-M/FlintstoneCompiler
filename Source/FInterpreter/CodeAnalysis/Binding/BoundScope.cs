@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using FInterpreter.CodeAnalysis.Files;
 using FInterpreter.CodeAnalysis.Scoping;
 using FInterpreter.CodeAnalysis.Symbols;
+using FInterpreter.CodeAnalysis.Syntax;
 
 namespace FInterpreter.CodeAnalysis.Binding;
 
@@ -29,7 +30,7 @@ internal sealed class BoundScope
 
     public Scope Scope { get; }
 
-    public static BoundScope CreateBoundScope(FileManager fileManager, Syntax.SyntaxTree tree, Scope scope)
+    public static BoundScope CreateBoundScope(FileManager fileManager, SyntaxTree tree, Scope scope)
     {
         var parent = fileManager.RootPath == tree.Root.Path ? fileManager.GetParentBoundScope() : null;
         return new BoundScope(isRoot: true, parent, fileManager, scope);
