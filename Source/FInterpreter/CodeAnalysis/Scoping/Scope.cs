@@ -37,7 +37,7 @@ internal sealed class Scope
     private Scope(Scope? parent, string key, FileManager fileManager, bool inClass = false, bool inFunction = false,
         bool canOverride = false)
     {
-        _parent = parent ?? fileManager.GetParentScope();
+        _parent = parent;
         _fileManager = fileManager;
         _inClass = inClass;
         _inFunction = inFunction;
@@ -85,7 +85,9 @@ internal sealed class Scope
 
     public static Scope CreateScope(FileManager fileManager, SyntaxRootComponent root)
     {
-        var scope = new Scope(parent: null, Constants.root, fileManager, canOverride: true);
+        var parent = fileManager.RootPath == root.Path ? fileManager.GetParentScope() : null;
+        var canOverride = fileManager.RootPath != Constants.root;
+        var scope = new Scope(parent, Constants.root, fileManager, canOverride);
         scope.CreateComponentSymbols(root);
 
         return scope;
