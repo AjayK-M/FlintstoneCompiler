@@ -83,16 +83,28 @@ internal abstract class REPL
 
         private void SubmissionDocumentChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
-            Render();
+            var startIndex = 0;
+            if (e.Action == NotifyCollectionChangedAction.Add
+                || e.Action == NotifyCollectionChangedAction.Replace)
+            {
+                startIndex = e.NewStartingIndex;
+            }
+            else if (e.Action == NotifyCollectionChangedAction.Remove)
+            {
+                startIndex = e.OldStartingIndex;
+            }
+
+            Render(startIndex);
         }
 
-        private void Render()
+        private void Render(int startIndex = 0)
         {
             Console.CursorVisible = false;
 
-            var lineCount = 0;
-            foreach (var line in _document)
+            var lineCount = startIndex;
+            for (var i = startIndex; i < _document.Count; i++)
             {
+                var line = _document[i];
                 Console.SetCursorPosition(0, _cursorTop + lineCount);
                 Console.ForegroundColor = ConsoleColor.Magenta;
 
@@ -271,7 +283,7 @@ internal abstract class REPL
                 switch (key.Key)
                 {
                     case ConsoleKey.Enter:
-                        HandleControlEnter();
+                        HandleShiftEnter();
                         break;
                 }
             }
@@ -295,7 +307,7 @@ internal abstract class REPL
             CurrentLine++;
         }
 
-        private void HandleControlEnter()
+        private void HandleShiftEnter()
         {
             CurrentCharacter = 0;
             CurrentLine = _document.Count;
