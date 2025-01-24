@@ -13,14 +13,14 @@ public sealed class Interpreter
     private static Result? _emitResult = null;
 
     private SyntaxTree _tree;
-    private bool _loadSymbols;
+    private bool _isScript;
     private FileManager? _fileManager = null;
     private FileManager? _previousFileManager = null;
 
-    internal Interpreter(SyntaxTree tree, bool loadSymbols = true)
+    internal Interpreter(SyntaxTree tree, bool isScript = true)
     {
         _tree = tree;
-        _loadSymbols = loadSymbols;
+        _isScript = isScript;
     }
 
     private FileManager FileManager
@@ -29,7 +29,7 @@ public sealed class Interpreter
         {
             if (_fileManager == null)
             {
-                var fileManager = new FileManager(_loadSymbols ? _previousFileManager : null, _tree);
+                var fileManager = new FileManager(_isScript ? _previousFileManager : null, _tree);
                 Interlocked.CompareExchange(ref _fileManager, fileManager, null);
             }
 
@@ -37,10 +37,10 @@ public sealed class Interpreter
         }
     }
 
-    private void Next(SyntaxTree tree, bool loadSymbols)
+    private void Next(SyntaxTree tree, bool isScript)
     {
         _tree = tree;
-        _loadSymbols = loadSymbols;
+        _isScript = isScript;
         _fileManager = null;
     }
 
@@ -66,7 +66,7 @@ public sealed class Interpreter
         FileManager.EvaluateFiles();
         var evaluator = FileManager.GetEvaluator(path);
 
-        if (_loadSymbols)
+        if (_isScript)
         {
             _previousFileManager = FileManager;
         }
@@ -74,13 +74,13 @@ public sealed class Interpreter
         return new Result(_lastResult, FileManager, program, evaluator, [.. diagnostics]);
     }
 
-    public static Result Interpret(SyntaxTree tree, bool loadSymbols)
+    public static Result Interpret(SyntaxTree tree, bool isScript)
     {
-        _current ??= new Interpreter(tree, loadSymbols);
-        _current.Next(tree, loadSymbols);
+        _current ??= new Interpreter(tree, isScript);
+        _current.Next(tree, isScript);
 
         var result = _current.Interpret();
-        _lastResult = loadSymbols ? result : _lastResult;
+        _lastResult = isScript ? result : _lastResult;
         _emitResult = result;
 
         return result;
