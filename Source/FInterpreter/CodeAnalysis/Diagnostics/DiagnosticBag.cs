@@ -177,6 +177,34 @@ internal sealed class DiagnosticBag : IEnumerable<Diagnostic>
     }
     #endregion Arrays
 
+    #region Import
+    internal void ReportMissingModuleName(TextLocation location)
+    {
+        var message = $"Module name cannot be empty.";
+        Report(location, message);
+    }
+
+    public void ReportMissingPath(TextLocation location)
+    {
+        Report(location, "Import file path cannot be empty.");
+    }
+
+    public void ReportInvalidImportFile(TextLocation location, string path)
+    {
+        Report(location, $"Could not find the import file: '{path}'.");
+    }
+
+    public void ReportInvalidImportVariable(TextLocation location, string symbol, string path)
+    {
+        Report(location, $"Could not find the symbol '{symbol}' in the file located at '{path}'.");
+    }
+
+    public void ReportFileLoop(TextLocation location, IEnumerable<string> loop)
+    {
+        Report(location, $"The imports in the following files are creating a loop: \n{string.Join('\n', loop)}");
+    }
+    #endregion Import
+
     #region Property Declaration
     public void ReportMissingPropertyName(TextLocation location)
     {
@@ -305,32 +333,4 @@ internal sealed class DiagnosticBag : IEnumerable<Diagnostic>
         Report(location, $"The {type} '{name}' is not defined as an exported member.");
     }
     #endregion Class Member
-
-    #region Import
-    internal void ReportMissingModuleName(TextLocation location)
-    {
-        var message = $"Module name cannot be empty.";
-        Report(location, message);
-    }
-
-    public void ReportMissingPath(TextLocation location)
-    {
-        Report(location, "Import file path cannot be empty.");
-    }
-
-    public void ReportInvalidImportFile(TextLocation location, string path)
-    {
-        Report(location, $"Could not find the import file: '{path}'.");
-    }
-
-    public void ReportInvalidImportVariable(TextLocation location, string symbol, string path)
-    {
-        Report(location, $"Could not find the symbol '{symbol}' in the file located at '{path}'.");
-    }
-
-    public void ReportFileLoop(TextLocation location, IEnumerable<string> loop)
-    {
-        Report(location, $"The imports in the following files are creating a loop: \n{string.Join('\n', loop)}");
-    }
-    #endregion Import
 }

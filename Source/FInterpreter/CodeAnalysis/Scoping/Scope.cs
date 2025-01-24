@@ -116,54 +116,11 @@ internal sealed class Scope
         var directory = Path.GetDirectoryName(root.Path) ?? throw new Exception("GetDirectoryName failed.");
         foreach (SyntaxImportComponent importComponent in root.GetImportComponents())
         {
-            CreateImportVariableSymbol(importComponent, directory);
+            CreateImportSymbol(importComponent, directory);
         }
     }
 
-    private void CreateClassSymbol(SyntaxClassComponent component)
-    {
-        var name = !component.IdentifierToken.IsMissing ? component.IdentifierToken.Text : "";
-        var keywordLocation = component.ClassKeyword.Location;
-        var nameLocation = component.IdentifierToken.Location;
-
-        if (IsValidSymbolName(name, keywordLocation, nameLocation, _diagnostics.ReportMissingClassName))
-        {
-            var exported = component.ExportToken != null;
-            var type = new TypeSymbol(name);
-
-            var @class = new ClassSymbol(name, exported, [], type);
-            _hoistedSymbols.Add(@class.Name, @class);
-        }
-    }
-
-    private void CreateFunctionSymbol(SyntaxFunctionComponent component)
-    {
-        var name = !component.IdentifierToken.IsMissing ? component.IdentifierToken.Text : "";
-        var keywordLocation = component.FunctionKeyword.Location;
-        var nameLocation = component.IdentifierToken.Location;
-
-        if (IsValidSymbolName(name, keywordLocation, nameLocation, _diagnostics.ReportMissingFunctionName))
-        {
-            var exported = component.ExportToken != null;
-            var function = new FunctionSymbol(name, exported, [], BuiltInTypes.Void);
-            _hoistedSymbols.Add(function.Name, function);
-        }
-    }
-
-    private void CreatePropertySymbol(SyntaxPropertyComponent component)
-    {
-        var name = !component.IdentifierToken.IsMissing ? component.IdentifierToken.Text : "";
-        var keywordLocation = component.ExportToken.Location;
-        var nameLocation = component.IdentifierToken.Location;
-
-        if (IsValidSymbolName(name, keywordLocation, nameLocation, _diagnostics.ReportMissingPropertyName))
-        {
-            var property = new PropertyVariableSymbol(name, BuiltInTypes.Object);
-            _hoistedSymbols.Add(property.Name, property);
-        }
-    }
-
-    private void CreateImportVariableSymbol(SyntaxImportComponent component, string directory)
+    private void CreateImportSymbol(SyntaxImportComponent component, string directory)
     {
         var keywordLocation = component.ImportKeyword.Location;
 
@@ -209,6 +166,49 @@ internal sealed class Scope
         }
     }
 
+    private void CreatePropertySymbol(SyntaxPropertyComponent component)
+    {
+        var name = !component.IdentifierToken.IsMissing ? component.IdentifierToken.Text : "";
+        var keywordLocation = component.ExportToken.Location;
+        var nameLocation = component.IdentifierToken.Location;
+
+        if (IsValidSymbolName(name, keywordLocation, nameLocation, _diagnostics.ReportMissingPropertyName))
+        {
+            var property = new PropertyVariableSymbol(name, BuiltInTypes.Object);
+            _hoistedSymbols.Add(property.Name, property);
+        }
+    }
+
+    private void CreateFunctionSymbol(SyntaxFunctionComponent component)
+    {
+        var name = !component.IdentifierToken.IsMissing ? component.IdentifierToken.Text : "";
+        var keywordLocation = component.FunctionKeyword.Location;
+        var nameLocation = component.IdentifierToken.Location;
+
+        if (IsValidSymbolName(name, keywordLocation, nameLocation, _diagnostics.ReportMissingFunctionName))
+        {
+            var exported = component.ExportToken != null;
+            var function = new FunctionSymbol(name, exported, [], BuiltInTypes.Void);
+            _hoistedSymbols.Add(function.Name, function);
+        }
+    }
+
+    private void CreateClassSymbol(SyntaxClassComponent component)
+    {
+        var name = !component.IdentifierToken.IsMissing ? component.IdentifierToken.Text : "";
+        var keywordLocation = component.ClassKeyword.Location;
+        var nameLocation = component.IdentifierToken.Location;
+
+        if (IsValidSymbolName(name, keywordLocation, nameLocation, _diagnostics.ReportMissingClassName))
+        {
+            var exported = component.ExportToken != null;
+            var type = new TypeSymbol(name);
+
+            var @class = new ClassSymbol(name, exported, [], type);
+            _hoistedSymbols.Add(@class.Name, @class);
+        }
+    }
+
     public void CompleteScope(SyntaxRootComponent root)
     {
         if (_completed)
@@ -222,17 +222,17 @@ internal sealed class Scope
             switch (component)
             {
                 case SyntaxImportComponent importComponent:
-                    UpdateImportVariableSymbol(importComponent);
-                    break;
-                case SyntaxClassComponent classComponent:
-                    UpdateClassSymbol(classComponent);
-                    break;
-                case SyntaxFunctionComponent functionComponent:
-                    UpdateFunctionSymbol(functionComponent);
+                    UpdateImportSymbol(importComponent);
                     break;
                 case SyntaxPropertyComponent propertyComponent:
                     UpdatePropertySymbol(propertyComponent);
                     break;
+                case SyntaxFunctionComponent functionComponent:
+                    UpdateFunctionSymbol(functionComponent);
+                    break;
+                case SyntaxClassComponent classComponent:
+                    UpdateClassSymbol(classComponent);
+                    break; 
                 case SyntaxStatementComponent statementComponent:
                     CreateStatementScope(statementComponent.Statement);
                     break;
@@ -244,7 +244,7 @@ internal sealed class Scope
         _completed = true;
     }
 
-    private void UpdateImportVariableSymbol(SyntaxImportComponent component)
+    private void UpdateImportSymbol(SyntaxImportComponent component)
     {
         var name = component.NameToken?.Text ?? component.LinkedSymbolToken.Text;
         var location = component.NameToken?.Location ?? component.LinkedSymbolToken.Location;
@@ -290,13 +290,14 @@ internal sealed class Scope
         }
     }
 
-    private void UpdateClassSymbol(SyntaxClassComponent component)
+    private void UpdatePropertySymbol(SyntaxPropertyComponent component)
     {
         var identifierToken = component.IdentifierToken;
         var name = !identifierToken.IsMissing ? identifierToken.Text : "";
         var location = identifierToken.Location;
 
-        if (!_hoistedSymbols.TryGetValue(name, out var symbol) || symbol is not ClassSymbol @class)
+        if (!(_hoistedSymbols.TryGetValue(name, out var symbol)
+              && symbol is PropertyVariableSymbol property))
         {
             return;
         }
@@ -308,20 +309,14 @@ internal sealed class Scope
 
         _symbols.Add(name, symbol);
 
-        var parameters = CreateParameterSymbols(component);
-        @class.Parameters = parameters;
+        var type = GetTypeSymbol(component.TypeSet) ?? BuiltInTypes.Object;
+        property.Type = type;
 
-        var scope = new Scope(this, @class.Name, _fileManager, inClass: true, canOverride: true);
-        foreach (var parameter in @class.Parameters)
+        if (component.TypeSet != null && type == BuiltInTypes.Void)
         {
-            // Adding the parameter as global variable to ensure, we look for it the global scope rather
-            // than the local scope. Parameters are expected to be in the local scope for function calls.
-            var variable = new GlobalVariableSymbol(parameter.Name, readOnly: false, parameter.Type);
-            scope._symbols.Add(parameter.Name, variable);
+            location = component.TypeSet.IdentifierToken.Location;
+            _diagnostics.ReportVoidVariableType(location, Constants.property);
         }
-
-        scope.CreateComponentSymbols(component.Root);
-        scope.CompleteScope(component.Root);
     }
 
     private void UpdateFunctionSymbol(SyntaxFunctionComponent component)
@@ -357,7 +352,42 @@ internal sealed class Scope
         scope.CreateStatementScope(component.BodyStatement);
     }
 
-    private ImmutableArray<ParameterVariableSymbol> CreateParameterSymbols(ISyntaxParameterizedComponent component)
+    private void UpdateClassSymbol(SyntaxClassComponent component)
+    {
+        var identifierToken = component.IdentifierToken;
+        var name = !identifierToken.IsMissing ? identifierToken.Text : "";
+        var location = identifierToken.Location;
+
+        if (!_hoistedSymbols.TryGetValue(name, out var symbol) || symbol is not ClassSymbol @class)
+        {
+            return;
+        }
+
+        if (!IsValidSymbolDeclaration(name, location))
+        {
+            return;
+        }
+
+        _symbols.Add(name, symbol);
+
+        var parameters = CreateParameterSymbols(component);
+        @class.Parameters = parameters;
+
+        var scope = new Scope(this, @class.Name, _fileManager, inClass: true, canOverride: true);
+        foreach (var parameter in @class.Parameters)
+        {
+            // Adding the parameter as global variable to ensure, we look for it the global scope rather
+            // than the local scope. Parameters are expected to be in the local scope for function calls.
+            var variable = new GlobalVariableSymbol(parameter.Name, readOnly: false, parameter.Type);
+            scope._symbols.Add(parameter.Name, variable);
+        }
+
+        scope.CreateComponentSymbols(component.Root);
+        scope.CompleteScope(component.Root);
+    }
+
+    private ImmutableArray<ParameterVariableSymbol> CreateParameterSymbols(
+        ISyntaxParameterizedComponent component)
     {
         var parameterSets = component.ParameterSets;
 
@@ -394,35 +424,6 @@ internal sealed class Scope
         }
 
         return parameters.ToImmutableArray();
-    }
-
-    private void UpdatePropertySymbol(SyntaxPropertyComponent component)
-    {
-        var identifierToken = component.IdentifierToken;
-        var name = !identifierToken.IsMissing ? identifierToken.Text : "";
-        var location = identifierToken.Location;
-
-        if (!(_hoistedSymbols.TryGetValue(name, out var symbol)
-              && symbol is PropertyVariableSymbol property))
-        {
-            return;
-        }
-
-        if (!IsValidSymbolDeclaration(name, location))
-        {
-            return;
-        }
-
-        _symbols.Add(name, symbol);
-
-        var type = GetTypeSymbol(component.TypeSet) ?? BuiltInTypes.Object;
-        property.Type = type;
-
-        if (component.TypeSet != null && type == BuiltInTypes.Void)
-        {
-            location = component.TypeSet.IdentifierToken.Location;
-            _diagnostics.ReportVoidVariableType(location, Constants.property);
-        }
     }
 
     private void CreateStatementScope(SyntaxStatement statement)

@@ -52,14 +52,14 @@ internal enum SyntaxKind
     ToKeyword,
     ContinueKeyword,
     BreakKeyword,
-    FunctionKeyword,
-    ReturnKeyword,
-    ClassKeyword,
-    NewKeyword,
     ImportKeyword,
     FromKeyword,
     AsKeyword,
     ExportKeyword,
+    FunctionKeyword,
+    ReturnKeyword,
+    ClassKeyword,
+    NewKeyword,
 
     // Compound
     ElseIfCompound,
@@ -97,10 +97,10 @@ internal enum SyntaxKind
     ReturnStatement,
 
     // Components
+    ImportComponent,
     StatementComponent,
     PropertyComponent,
     FunctionComponent,
     ClassComponent,
-    ImportComponent,
     RootComponent
 }

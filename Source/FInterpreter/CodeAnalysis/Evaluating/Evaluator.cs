@@ -32,7 +32,7 @@ internal sealed class Evaluator
         LinkImportVariables();
         InitializeProperties();
 
-        // The return value from the evaluate statement will always be null 
+        // The return value from this evaluate statement call will always be null 
         // as the root statement is a block statement without any expected return value.
         _ = EvaluateStatement(Data.Root.Statement);
     }

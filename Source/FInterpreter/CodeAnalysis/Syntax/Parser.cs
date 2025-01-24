@@ -139,8 +139,8 @@ internal sealed class Parser
 
         return Current.Kind switch
         {
-            SyntaxKind.ClassKeyword => ParseClassComponent(exportToken: null),
             SyntaxKind.FunctionKeyword => ParseFunctionComponent(exportToken: null),
+            SyntaxKind.ClassKeyword => ParseClassComponent(exportToken: null),
             _ => ParseStatementComponent(),
         };
     }
@@ -151,10 +151,41 @@ internal sealed class Parser
 
         return Current.Kind switch
         {
-            SyntaxKind.ClassKeyword => ParseClassComponent(exportToken),
             SyntaxKind.FunctionKeyword => ParseFunctionComponent(exportToken),
+            SyntaxKind.ClassKeyword => ParseClassComponent(exportToken),
             _ => ParsePropertyComponent(exportToken),
         };
+    }
+
+    private SyntaxPropertyComponent ParsePropertyComponent(SyntaxToken exportToken)
+    {
+        var identifierToken = MatchToken(SyntaxKind.IdentifierToken);
+        var colonToken = MatchPossibleToken(SyntaxKind.ColonToken);
+        var typeSet = colonToken != null ? ParseType() : null;
+        var equalsOperator = MatchToken(SyntaxKind.EqualsToken);
+        var sourceExpression = ParseExpression();
+        var endOfLineToken = MatchToken(SyntaxKind.EndOfLineToken);
+
+        return new SyntaxPropertyComponent(_tree, exportToken, identifierToken, colonToken, typeSet,
+            equalsOperator, sourceExpression, endOfLineToken);
+    }
+
+    private SyntaxFunctionComponent ParseFunctionComponent(SyntaxToken? exportToken)
+    {
+        var functionKeyword = MatchToken(SyntaxKind.FunctionKeyword);
+        var identifierToken = MatchToken(SyntaxKind.IdentifierToken);
+
+        var openParenthesisToken = MatchToken(SyntaxKind.OpenParenthesisToken);
+        var parameterSets = ParseParameters();
+        var closeParenthesisToken = MatchToken(SyntaxKind.CloseParenthesisToken);
+
+        var colonToken = MatchPossibleToken(SyntaxKind.ColonToken);
+        var typeSet = colonToken != null ? ParseType() : null;
+
+        var bodyStatement = ParseStatement();
+
+        return new SyntaxFunctionComponent(_tree, exportToken, functionKeyword, identifierToken, openParenthesisToken,
+            parameterSets, closeParenthesisToken, colonToken, typeSet, bodyStatement);
     }
 
     private SyntaxClassComponent ParseClassComponent(SyntaxToken? exportToken)
@@ -195,37 +226,6 @@ internal sealed class Parser
 
         return new SyntaxClassComponent(_tree, exportToken, classKeyword, identifierToken, openParenthesisToken,
             parameterSets, closeParenthesisToken, openBraceToken, root, closeBraceToken);
-    }
-
-    private SyntaxFunctionComponent ParseFunctionComponent(SyntaxToken? exportToken)
-    {
-        var functionKeyword = MatchToken(SyntaxKind.FunctionKeyword);
-        var identifierToken = MatchToken(SyntaxKind.IdentifierToken);
-
-        var openParenthesisToken = MatchToken(SyntaxKind.OpenParenthesisToken);
-        var parameterSets = ParseParameters();
-        var closeParenthesisToken = MatchToken(SyntaxKind.CloseParenthesisToken);
-
-        var colonToken = MatchPossibleToken(SyntaxKind.ColonToken);
-        var typeSet = colonToken != null ? ParseType() : null;
-
-        var bodyStatement = ParseStatement();
-
-        return new SyntaxFunctionComponent(_tree, exportToken, functionKeyword, identifierToken, openParenthesisToken,
-            parameterSets, closeParenthesisToken, colonToken, typeSet, bodyStatement);
-    }
-
-    private SyntaxPropertyComponent ParsePropertyComponent(SyntaxToken exportToken)
-    {
-        var identifierToken = MatchToken(SyntaxKind.IdentifierToken);
-        var colonToken = MatchPossibleToken(SyntaxKind.ColonToken);
-        var typeSet = colonToken != null ? ParseType() : null;
-        var equalsOperator = MatchToken(SyntaxKind.EqualsToken);
-        var sourceExpression = ParseExpression();
-        var endOfLineToken = MatchToken(SyntaxKind.EndOfLineToken);
-
-        return new SyntaxPropertyComponent(_tree, exportToken, identifierToken, colonToken, typeSet,
-            equalsOperator, sourceExpression, endOfLineToken);
     }
 
     private SyntaxStatementComponent ParseStatementComponent()

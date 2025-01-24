@@ -30,9 +30,9 @@ internal enum BoundNodeKind
 
     // Components
     StatementComponent,
+    ImportComponent,
     PropertyComponent,
     FunctionComponent,
     ClassComponent,
-    ImportComponent,
     RootComponent
 }

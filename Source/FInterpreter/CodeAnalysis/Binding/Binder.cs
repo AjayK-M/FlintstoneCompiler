@@ -54,11 +54,11 @@ internal sealed class Binder
         {
             BoundComponent? component = syntaxComponent switch
             {
-                SyntaxStatementComponent syntaxStatementComponent => BindStatementComponent(syntaxStatementComponent),
+                SyntaxImportComponent syntaxImportComponent => BindImportComponent(syntaxImportComponent),
                 SyntaxPropertyComponent syntaxPropertyComponent => BindPropertyComponent(syntaxPropertyComponent),
                 SyntaxFunctionComponent syntaxFunctionComponent => BindFunctionComponent(syntaxFunctionComponent),
                 SyntaxClassComponent syntaxClassComponent => BindClassComponent(syntaxClassComponent),
-                SyntaxImportComponent syntaxImportComponent => BindImportComponent(syntaxImportComponent),
+                SyntaxStatementComponent syntaxStatementComponent => BindStatementComponent(syntaxStatementComponent),   
                 _ => throw new Exception($"Unexpected component kind: {syntaxComponent.Kind}.")
             };
 
@@ -84,6 +84,20 @@ internal sealed class Binder
         {
             return static x => x.Statement;
         }
+    }
+
+    private BoundImportComponent? BindImportComponent(SyntaxImportComponent syntaxComponent)
+    {
+        var nameToken = syntaxComponent.NameToken ?? syntaxComponent.LinkedSymbolToken;
+        if (nameToken.IsMissing)
+        {
+            return null;
+        }
+
+        var importVariable = _boundScope.GetScopeSymbol<ImportVariableSymbol>(nameToken.Text);
+        _boundScope.TryDeclareVariable(importVariable);
+
+        return new BoundImportComponent(importVariable);
     }
 
     private BoundPropertyComponent? BindPropertyComponent(SyntaxPropertyComponent syntaxComponent)
@@ -174,20 +188,6 @@ internal sealed class Binder
         Diagnostics.AddRange(binder.Diagnostics);
 
         return new BoundClassComponent(@class, root);
-    }
-
-    private BoundImportComponent? BindImportComponent(SyntaxImportComponent syntaxComponent)
-    {
-        var nameToken = syntaxComponent.NameToken ?? syntaxComponent.LinkedSymbolToken;
-        if (nameToken.IsMissing)
-        {
-            return null;
-        }
-
-        var importVariable = _boundScope.GetScopeSymbol<ImportVariableSymbol>(nameToken.Text);
-        _boundScope.TryDeclareVariable(importVariable);
-
-        return new BoundImportComponent(importVariable);
     }
 
     private BoundStatementComponent? BindStatementComponent(SyntaxStatementComponent syntaxComponent)
