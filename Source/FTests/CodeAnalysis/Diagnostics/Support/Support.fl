@@ -1,0 +1,10 @@
+export class Support(x: int)
+{
+    export X = x;
+}
+
+let support = new Support(3);
+export function GetSupport(): Support
+{
+    return support;
+}

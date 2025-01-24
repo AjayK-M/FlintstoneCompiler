@@ -210,7 +210,7 @@ internal sealed class Lexer(SyntaxTree tree)
         }
 
         var text = SyntaxFacts.GetText(_kind);
-        if (_kind is SyntaxKind.EndOfLineToken or SyntaxKind.EndOfFileToken)
+        if (_kind is SyntaxKind.EndOfFileToken)
         {
             text ??= "";
         }

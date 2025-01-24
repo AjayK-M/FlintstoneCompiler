@@ -120,15 +120,15 @@ internal sealed class Scope
         }
     }
 
-    private void CreateClassSymbol(SyntaxClassComponent classComponent)
+    private void CreateClassSymbol(SyntaxClassComponent component)
     {
-        var name = !classComponent.IdentifierToken.IsMissing ? classComponent.IdentifierToken.Text : "";
-        var keywordLocation = classComponent.ClassKeyword.Location;
-        var nameLocation = classComponent.IdentifierToken.Location;
+        var name = !component.IdentifierToken.IsMissing ? component.IdentifierToken.Text : "";
+        var keywordLocation = component.ClassKeyword.Location;
+        var nameLocation = component.IdentifierToken.Location;
 
         if (IsValidSymbolName(name, keywordLocation, nameLocation, _diagnostics.ReportMissingClassName))
         {
-            var exported = classComponent.ExportToken != null;
+            var exported = component.ExportToken != null;
             var type = new TypeSymbol(name);
 
             var @class = new ClassSymbol(name, exported, [], type);
@@ -136,25 +136,25 @@ internal sealed class Scope
         }
     }
 
-    private void CreateFunctionSymbol(SyntaxFunctionComponent functionComponent)
+    private void CreateFunctionSymbol(SyntaxFunctionComponent component)
     {
-        var name = !functionComponent.IdentifierToken.IsMissing ? functionComponent.IdentifierToken.Text : "";
-        var keywordLocation = functionComponent.FunctionKeyword.Location;
-        var nameLocation = functionComponent.IdentifierToken.Location;
+        var name = !component.IdentifierToken.IsMissing ? component.IdentifierToken.Text : "";
+        var keywordLocation = component.FunctionKeyword.Location;
+        var nameLocation = component.IdentifierToken.Location;
 
         if (IsValidSymbolName(name, keywordLocation, nameLocation, _diagnostics.ReportMissingFunctionName))
         {
-            var exported = functionComponent.ExportToken != null;
+            var exported = component.ExportToken != null;
             var function = new FunctionSymbol(name, exported, [], BuiltInTypes.Void);
             _hoistedSymbols.Add(function.Name, function);
         }
     }
 
-    private void CreatePropertySymbol(SyntaxPropertyComponent propertyComponent)
+    private void CreatePropertySymbol(SyntaxPropertyComponent component)
     {
-        var name = !propertyComponent.IdentifierToken.IsMissing ? propertyComponent.IdentifierToken.Text : "";
-        var keywordLocation = propertyComponent.ExportToken.Location;
-        var nameLocation = propertyComponent.IdentifierToken.Location;
+        var name = !component.IdentifierToken.IsMissing ? component.IdentifierToken.Text : "";
+        var keywordLocation = component.ExportToken.Location;
+        var nameLocation = component.IdentifierToken.Location;
 
         if (IsValidSymbolName(name, keywordLocation, nameLocation, _diagnostics.ReportMissingPropertyName))
         {
@@ -163,24 +163,24 @@ internal sealed class Scope
         }
     }
 
-    private void CreateImportVariableSymbol(SyntaxImportComponent importComponent, string directory)
+    private void CreateImportVariableSymbol(SyntaxImportComponent component, string directory)
     {
-        var keywordLocation = importComponent.ImportKeyword.Location;
+        var keywordLocation = component.ImportKeyword.Location;
 
-        var linkedSymbolToken = importComponent.LinkedSymbolToken;
+        var linkedSymbolToken = component.LinkedSymbolToken;
         var linkedSymbolName = !linkedSymbolToken.IsMissing ? linkedSymbolToken.Text : "";
         var linkedSymbolLocation = linkedSymbolToken.Location;
 
         if (linkedSymbolToken.IsMissing || string.IsNullOrEmpty(linkedSymbolName))
         {
-            Diagnostics.ReportMissingVariableName(linkedSymbolLocation);
+            _diagnostics.ReportMissingModuleName(keywordLocation);
             return;
         }
 
         var symbolName = linkedSymbolName;
         var symbolLocation = linkedSymbolLocation;
 
-        var nameToken = importComponent.NameToken;
+        var nameToken = component.NameToken;
         if (nameToken != null)
         {
             var name = !nameToken.IsMissing ? nameToken.Text : "";
@@ -188,14 +188,16 @@ internal sealed class Scope
 
             symbolName = name;
             symbolLocation = nameLocation;
+
+            keywordLocation = component.AsKeyword?.Location ?? keywordLocation;
         }
 
         if (IsValidSymbolName(symbolName, keywordLocation, symbolLocation, _diagnostics.ReportMissingVariableName))
         {
-            var relativePathToken = importComponent.RelativePath;
+            var relativePathToken = component.RelativePath;
             if (relativePathToken.IsMissing || relativePathToken.Value is not string)
             {
-                Diagnostics.ReportMissingPath(relativePathToken.Location);
+                _diagnostics.ReportMissingPath(component.FromKeyword.Location);
                 return;
             }
 
@@ -242,10 +244,10 @@ internal sealed class Scope
         _completed = true;
     }
 
-    private void UpdateImportVariableSymbol(SyntaxImportComponent importComponent)
+    private void UpdateImportVariableSymbol(SyntaxImportComponent component)
     {
-        var name = importComponent.NameToken?.Text ?? importComponent.LinkedSymbolToken.Text;
-        var location = importComponent.NameToken?.Location ?? importComponent.LinkedSymbolToken.Location;
+        var name = component.NameToken?.Text ?? component.LinkedSymbolToken.Text;
+        var location = component.NameToken?.Location ?? component.LinkedSymbolToken.Location;
 
         if (!_hoistedSymbols.TryGetValue(name, out var symbol)
             || symbol is not ImportVariableSymbol importVariable)
@@ -263,17 +265,17 @@ internal sealed class Scope
         var path = importVariable.Path;
         if (!_fileManager.TryGetScope(path, out var scope))
         {
-            location = importComponent.RelativePath.Location;
-            Diagnostics.ReportInvalidImportFile(location, path);
+            location = component.RelativePath.Location;
+            _diagnostics.ReportInvalidImportFile(location, path);
             return;
         }
 
-        var linkedSymbolName = importComponent.LinkedSymbolToken.Text;
-        location = importComponent.LinkedSymbolToken.Location;
+        var linkedSymbolName = component.LinkedSymbolToken.Text;
+        location = component.LinkedSymbolToken.Location;
 
         if (!scope.HoistedSymbols.TryGetValue(name, out var linkedSymbol))
         {
-            Diagnostics.ReportInvalidImportVariable(location, linkedSymbolName, path);
+            _diagnostics.ReportInvalidImportVariable(location, linkedSymbolName, path);
             return;
         }
 
@@ -283,14 +285,14 @@ internal sealed class Scope
                 linkedSymbol.Kind == SymbolKind.Class ? Constants.@class :
                 linkedSymbol.Kind == SymbolKind.Function ? Constants.function :
                 Constants.property;
-            Diagnostics.ReportNotAnExportedMember(location, linkedSymbolName, type);
+            _diagnostics.ReportNotAnExportedMember(location, linkedSymbolName, type);
             return;
         }
     }
 
-    private void UpdateClassSymbol(SyntaxClassComponent classComponent)
+    private void UpdateClassSymbol(SyntaxClassComponent component)
     {
-        var identifierToken = classComponent.IdentifierToken;
+        var identifierToken = component.IdentifierToken;
         var name = !identifierToken.IsMissing ? identifierToken.Text : "";
         var location = identifierToken.Location;
 
@@ -306,7 +308,7 @@ internal sealed class Scope
 
         _symbols.Add(name, symbol);
 
-        var parameters = CreateParameterSymbols(classComponent);
+        var parameters = CreateParameterSymbols(component);
         @class.Parameters = parameters;
 
         var scope = new Scope(this, @class.Name, _fileManager, inClass: true, canOverride: true);
@@ -318,13 +320,13 @@ internal sealed class Scope
             scope._symbols.Add(parameter.Name, variable);
         }
 
-        scope.CreateComponentSymbols(classComponent.Root);
-        scope.CompleteScope(classComponent.Root);
+        scope.CreateComponentSymbols(component.Root);
+        scope.CompleteScope(component.Root);
     }
 
-    private void UpdateFunctionSymbol(SyntaxFunctionComponent functionComponent)
+    private void UpdateFunctionSymbol(SyntaxFunctionComponent component)
     {
-        var identifierToken = functionComponent.IdentifierToken;
+        var identifierToken = component.IdentifierToken;
         var name = !identifierToken.IsMissing ? identifierToken.Text : "";
         var location = identifierToken.Location;
 
@@ -340,10 +342,10 @@ internal sealed class Scope
 
         _symbols.Add(name, symbol);
 
-        var parameters = CreateParameterSymbols(functionComponent);
+        var parameters = CreateParameterSymbols(component);
         function.Parameters = parameters;
 
-        var type = GetTypeSymbol(functionComponent.TypeSet) ?? BuiltInTypes.Void;
+        var type = GetTypeSymbol(component.TypeSet) ?? BuiltInTypes.Void;
         function.Type = type;
 
         var scope = new Scope(this, function.Name, _fileManager, _inClass, inFunction: true, canOverride: true);
@@ -352,7 +354,7 @@ internal sealed class Scope
             scope._symbols.Add(parameter.Name, parameter);
         }
 
-        scope.CreateStatementScope(functionComponent.BodyStatement);
+        scope.CreateStatementScope(component.BodyStatement);
     }
 
     private ImmutableArray<ParameterVariableSymbol> CreateParameterSymbols(ISyntaxParameterizedComponent component)
@@ -370,7 +372,7 @@ internal sealed class Scope
             var type = GetTypeSymbol(parameterSet.TypeSet) ?? BuiltInTypes.Object;
             if (type == BuiltInTypes.Void)
             {
-                Diagnostics.ReportVoidVariableType(parameterSet.Location, Constants.parameter);
+                _diagnostics.ReportVoidVariableType(parameterSet.Location, Constants.parameter);
             }
 
             var typeSet = (SyntaxNode?)parameterSet.TypeSet;
@@ -394,9 +396,9 @@ internal sealed class Scope
         return parameters.ToImmutableArray();
     }
 
-    private void UpdatePropertySymbol(SyntaxPropertyComponent propertyComponent)
+    private void UpdatePropertySymbol(SyntaxPropertyComponent component)
     {
-        var identifierToken = propertyComponent.IdentifierToken;
+        var identifierToken = component.IdentifierToken;
         var name = !identifierToken.IsMissing ? identifierToken.Text : "";
         var location = identifierToken.Location;
 
@@ -413,8 +415,14 @@ internal sealed class Scope
 
         _symbols.Add(name, symbol);
 
-        var type = GetTypeSymbol(propertyComponent.TypeSet) ?? BuiltInTypes.Object;
+        var type = GetTypeSymbol(component.TypeSet) ?? BuiltInTypes.Object;
         property.Type = type;
+
+        if (component.TypeSet != null && type == BuiltInTypes.Void)
+        {
+            location = component.TypeSet.IdentifierToken.Location;
+            _diagnostics.ReportVoidVariableType(location, Constants.property);
+        }
     }
 
     private void CreateStatementScope(SyntaxStatement statement)
@@ -555,12 +563,13 @@ internal sealed class Scope
     private bool IsValidSymbol(string name, TextLocation keywordLocation, TextLocation nameLocation,
         Action<TextLocation> missingNameReportFunction, bool checkOverride = true)
     {
-        return IsValidSymbolName(name, keywordLocation, nameLocation, missingNameReportFunction)
+        return IsValidSymbolName(name, keywordLocation, nameLocation, missingNameReportFunction,
+            checkHoistedSymbols: false)
                && IsValidSymbolDeclaration(name, nameLocation, checkOverride);
     }
 
     private bool IsValidSymbolName(string name, TextLocation keywordLocation, TextLocation nameLocation,
-        Action<TextLocation> missingNameReportFunction)
+        Action<TextLocation> missingNameReportFunction, bool checkHoistedSymbols = true)
     {
         if (name == "")
         {
@@ -570,6 +579,11 @@ internal sealed class Scope
         if (_reservedWords.Contains(name))
         {
             _diagnostics.ReportInvalidSymbolName(nameLocation, name);
+            return false;
+        }
+        if (checkHoistedSymbols && _hoistedSymbols.ContainsKey(name))
+        {
+            // Will be reported in IsValidSymbolDeclaration. 
             return false;
         }
 

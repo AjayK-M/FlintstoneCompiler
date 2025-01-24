@@ -19,12 +19,12 @@ if (endDistance < startDistance)
 function Run(): object[][] 
 {
     return [
-        ["Import: Line Start X", 0.0, startPoint.x],
-        ["Import: Line Start Y", 0.0, startPoint.y],
-        ["Import: Line End X", 3.0, endPoint.x],
-        ["Import: Line End Y", 4.0, endPoint.y],
-        ["Import: Reference X", 4.0, point.x],
-        ["Import: Reference Y", 4.0, point.y],
+        ["Import: Line Start X", 0.0, startPoint.X],
+        ["Import: Line Start Y", 0.0, startPoint.Y],
+        ["Import: Line End X", 3.0, endPoint.X],
+        ["Import: Line End Y", 4.0, endPoint.Y],
+        ["Import: Reference X", 4.0, point.X],
+        ["Import: Reference Y", 4.0, point.Y],
         ["Import: Start Distance", 5.66, startDistance],
         ["Import: End Distance", 1.0, endDistance],
         ["Import: Minimum Distance", 1.0, distance],

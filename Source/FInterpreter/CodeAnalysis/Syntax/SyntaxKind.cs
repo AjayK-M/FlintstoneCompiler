@@ -9,6 +9,8 @@ internal enum SyntaxKind
     WhitespaceToken,
     IntegerToken,
     DoubleToken,
+    IdentifierToken,
+    StringToken,
     OpenParenthesisToken,
     CloseParenthesisToken,
     OpenBraceToken,
@@ -37,8 +39,6 @@ internal enum SyntaxKind
     GreaterThanToken,
     GreaterThanOrEqualToToken,
     PeriodToken,
-    IdentifierToken,
-    StringToken,
 
     // Keywords
     FalseKeyword,

@@ -482,6 +482,13 @@ internal sealed class Binder
             return new BoundErrorExpression();
         }
 
+        if (_data.CheckAccess && !(variable is PropertyVariableSymbol property && property.Exported))
+        {
+            var location = syntaxExpression.IdentifierToken.Location;
+            Diagnostics.ReportNotAnExportedMember(location, name, Constants.property);
+            return new BoundErrorExpression();
+        }
+
         var indexExpressions = BindIndexSets(syntaxExpression.IndexSets, variable.Type);
         if (!indexExpressions.HasValue)
         {
@@ -603,15 +610,15 @@ internal sealed class Binder
             return new BoundErrorExpression();
         }
 
-        var functionName = syntaxVariableExpression.IdentifierToken.Text;
-        var type = BuiltInTypes.GetAll().Where(type => type is IConverter).FirstOrDefault(t => t.Name == functionName);
+        var name = syntaxVariableExpression.IdentifierToken.Text;
+        var type = BuiltInTypes.GetAll().Where(type => type is IConverter).FirstOrDefault(t => t.Name == name);
         if (type != null)
         {
             var argumentExpression = syntaxExpression.ArgumentSets.First().ArgumentExpression;
             return BindConversion(argumentExpression, null, type, allowExplicit: true);
         }
 
-        var function = _boundScope.GetAvailableSymbol<FunctionSymbol>(functionName, out var importVariable);
+        var function = _boundScope.GetAvailableSymbol<FunctionSymbol>(name, out var importVariable);
         if (function == null)
         {
             var location = syntaxExpression.FunctionExpression.Location;
@@ -622,9 +629,16 @@ internal sealed class Binder
             else
             {
                 var className = _data.ClassName ?? "";
-                Diagnostics.ReportNotAClassMember(location, functionName, Constants.function, className);
+                Diagnostics.ReportNotAClassMember(location, name, Constants.function, className);
             }
 
+            return new BoundErrorExpression();
+        }
+
+        if (_data.CheckAccess && !function.Exported)
+        {
+            var location = syntaxExpression.FunctionExpression.Location;
+            Diagnostics.ReportNotAnExportedMember(location, name, Constants.function);
             return new BoundErrorExpression();
         }
 
@@ -651,9 +665,9 @@ internal sealed class Binder
             return new BoundErrorExpression();
         }
 
-        var className = syntaxVariableExpression.IdentifierToken.Text;
+        var name = syntaxVariableExpression.IdentifierToken.Text;
 
-        ClassSymbol? @class = _boundScope.GetAvailableSymbol<ClassSymbol>(className, out var importVariable);
+        ClassSymbol? @class = _boundScope.GetAvailableSymbol<ClassSymbol>(name, out var importVariable);
         if (@class == null)
         {
             var location = syntaxExpression.ClassExpression.Location;
@@ -665,9 +679,16 @@ internal sealed class Binder
             else
             {
                 var parentClassName = _data.ClassName ?? "";
-                Diagnostics.ReportNotAClassMember(location, className, Constants.nestedClass, parentClassName);
+                Diagnostics.ReportNotAClassMember(location, name, Constants.nestedClass, parentClassName);
             }
 
+            return new BoundErrorExpression();
+        }
+
+        if (_data.CheckAccess && !@class.Exported)
+        {
+            var location = syntaxExpression.ClassExpression.Location;
+            Diagnostics.ReportNotAnExportedMember(location, name, Constants.nestedClass);
             return new BoundErrorExpression();
         }
 
@@ -687,43 +708,34 @@ internal sealed class Binder
         foreach (var dotSet in syntaxExpression.DotSets)
         {
             var expression = binder.BindExpression(dotSet.Expression);
+
+            if (binder != this)
+            {
+                Diagnostics.AddRange(binder.Diagnostics);
+            }
+
             if (expression.Type == BuiltInTypes.Error)
             {
                 return new BoundErrorExpression();
             }
 
             string className;
-            bool isProperty = false;
-            IExportableSymbol? exportableSymbol;
             switch (expression)
             {
                 case BoundVariableExpression variableExpression:
                     className = variableExpression.Variable.Type.Name;
-                    isProperty = true;
-                    exportableSymbol = variableExpression.Variable as IExportableSymbol;
                     break;
                 case BoundCallExpression callExpression:
                     className = callExpression.Function.Type.Name;
-                    exportableSymbol = callExpression.Function;
                     break;
                 default:
                     Diagnostics.ReportInvalidMemberExpression(dotSet.Expression.Location);
                     return new BoundErrorExpression();
             }
 
-            var classScope = binder._boundScope.FindClassScope(className, out var importVariable);
-
-            if (checkAccess && exportableSymbol == null)
-            {
-                var location = dotSet.Expression.Location;
-                var type = isProperty ? Constants.property : Constants.function;
-                Diagnostics.ReportNotAnExportedMember(location, className, type);
-            }
-            
-            if (!checkAccess && importVariable != null)
-            {
-                checkAccess = true;
-            }
+            var classScope = binder._boundScope.FindClassScope(className, out var checkMemberAccess,
+                out var importVariable);
+            checkAccess = checkAccess || checkMemberAccess;
 
             expressions.Add(expression);
 
@@ -731,7 +743,8 @@ internal sealed class Binder
                 ? _data.FileManager.GetTree(importVariable.Path)
                 : baseBinder._data.Tree;
 
-            binder = new Binder(classScope, new BinderData(baseBinder._data, tree, baseBinder, className, checkAccess));
+            var data = new BinderData(baseBinder._data, tree, baseBinder, className, checkAccess);
+            binder = new Binder(classScope, data);
         }
 
         var memberExpression = binder.BindExpression(syntaxExpression.MemberExpression);

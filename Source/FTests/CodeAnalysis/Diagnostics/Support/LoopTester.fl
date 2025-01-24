@@ -1,0 +1,3 @@
+import Tester from ".\\..\\Code\\Tester.fl";
+
+export LoopTester = 10;

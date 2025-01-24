@@ -299,12 +299,23 @@ internal sealed class DiagnosticBag : IEnumerable<Diagnostic>
         var message = $"Invalid member expression.";
         Report(location, message);
     }
+    
+    public void ReportNotAnExportedMember(TextLocation location, string name, string type)
+    {
+        Report(location, $"The {type} '{name}' is not defined as an exported member.");
+    }
     #endregion Class Member
 
     #region Import
+    internal void ReportMissingModuleName(TextLocation location)
+    {
+        var message = $"Module name cannot be empty.";
+        Report(location, message);
+    }
+
     public void ReportMissingPath(TextLocation location)
     {
-        Report(location, "Import file path name cannot be empty.");
+        Report(location, "Import file path cannot be empty.");
     }
 
     public void ReportInvalidImportFile(TextLocation location, string path)
@@ -322,11 +333,4 @@ internal sealed class DiagnosticBag : IEnumerable<Diagnostic>
         Report(location, $"The imports in the following files are creating a loop: \n{string.Join('\n', loop)}");
     }
     #endregion Import
-
-    #region Export
-    public void ReportNotAnExportedMember(TextLocation location, string name, string type)
-    {
-        Report(location, $"The {type} '{name}' is not defined as an exported member.");
-    }
-    #endregion Export
 }

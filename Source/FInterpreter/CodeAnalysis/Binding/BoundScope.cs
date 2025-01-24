@@ -48,11 +48,18 @@ internal sealed class BoundScope
         return CheckScopeTreeForSymbol<T>(name, this);
     }
 
-    public BoundScope FindClassScope(string name, out ImportVariableSymbol? importVariable)
+    public BoundScope FindClassScope(string name, out bool checkAccess, out ImportVariableSymbol? importVariable)
     {
         var root = this;
         while (!root._isRoot)
         {
+            if (root.Scope.Key == name)
+            {
+                checkAccess = false;
+                importVariable = null;
+                return root;
+            }
+
             root = root._parent ?? throw new Exception("Could not get the root bound scope parent.");
         }
 
@@ -70,6 +77,7 @@ internal sealed class BoundScope
             var symbols = current.Scope.Symbols;
             if (symbols.TryGetValue(name, out var symbol) && symbol is ClassSymbol @class)
             {
+                checkAccess = true;
                 importVariable = null;
                 return current._children[@class.Name];
             }
@@ -84,7 +92,9 @@ internal sealed class BoundScope
 
             try
             {
-                boundScope = boundScope.FindClassScope(name, out importVariable);
+                boundScope = boundScope.FindClassScope(name, out checkAccess, out importVariable);
+                
+                checkAccess = true;
                 importVariable ??= current;
                 return boundScope;
             }

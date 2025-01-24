@@ -6,6 +6,8 @@ namespace FTests.CodeAnalysis;
 
 public class DiagnosticTest
 {
+    private static readonly string filePath = @"..\..\..\CodeAnalysis\Diagnostics\Code\Tester.fl";
+
     #region Lexer
     [Fact]
     internal void Lexer_Lex_BadCharacter()
@@ -36,7 +38,7 @@ public class DiagnosticTest
     [Fact]
     internal void Lexer_ReadNumber_InvalidNumber()
     {
-        var text = "let a = ‹10.›‹›;";
+        var text = "let a = ‹10.›‹;›";
 
         var diagnostics = @$"
             The value '10.' is not a valid <double>.
@@ -364,7 +366,7 @@ public class DiagnosticTest
         AssertDiagnostics(text, diagnostics);
     }
     #endregion Computation Operation
-    
+
     #region Blocks & Loops
     [Fact]
     internal void Binder_IfStatement_IncorrectConditionType1()
@@ -627,6 +629,225 @@ public class DiagnosticTest
         AssertDiagnostics(text, diagnostics);
     }
     #endregion Arrays
+
+    #region Import
+    [Fact]
+    internal void Binder_ImportDeclaration_MissingModuleName()
+    {
+        var text = @"
+            ‹import› ‹from› "".\\..\\Support\\Line.fl"";
+
+            let a = 10;
+        ";
+
+        var diagnostics = @$"
+            Module name cannot be empty.
+            Unexpected token <FromKeyword>. Expected <IdentifierToken>.
+            
+        ";
+
+        AssertDiagnostics(text, diagnostics, inFile: true);
+    }
+
+    [Fact]
+    internal void Binder_ImportDeclaration_MissingVariableName()
+    {
+        var text = @"
+            import Point from "".\\..\\Support\\Point.fl"" ‹as›‹;›
+
+            let a = 10;
+        ";
+
+        var diagnostics = @$"
+            Variable name cannot be empty.
+            Unexpected token <EndOfLineToken>. Expected <IdentifierToken>.
+        ";
+
+        AssertDiagnostics(text, diagnostics, inFile: true);
+    }
+
+    [Fact]
+    internal void Binder_ImportDeclaration_MissingPath()
+    {
+        var text = @"
+            import Test ‹from›‹;›
+
+            let a = 10;
+        ";
+
+        var diagnostics = @$"
+            Import file path cannot be empty.
+            Unexpected token <EndOfLineToken>. Expected <StringToken>.
+        ";
+
+        AssertDiagnostics(text, diagnostics, inFile: true);
+    }
+
+    [Fact]
+    internal void Binder_ImportDeclaration_FileNotFound()
+    {
+        var text = @"
+            import Test from ‹""FileNotFound.fl""›;
+
+            let a = 10;
+        ";
+
+        var diagnostics = @$"
+            Could not find the import file: 'D:\Programming\FlintstoneCompiler\Source\FTests\CodeAnalysis\Diagnostics\Code\FileNotFound.fl'.
+        ";
+
+        AssertDiagnostics(text, diagnostics, inFile: true);
+    }
+
+    [Fact]
+    internal void Binder_ImportDeclaration_InvalidImportVariable()
+    {
+        var text = @"
+            import ‹SetSupport› from "".\\..\\Support\\Support.fl"";
+
+            let a = 10;
+        ";
+
+        var diagnostics = @$"
+            Could not find the symbol 'SetSupport' in the file located at 'D:\Programming\FlintstoneCompiler\Source\FTests\CodeAnalysis\Diagnostics\Support\Support.fl'.
+        ";
+
+        AssertDiagnostics(text, diagnostics, inFile: true);
+    }
+
+    [Fact]
+    internal void Binder_ImportDeclaration_LoopFound()
+    {
+        var text = @"
+            import ‹LoopTester› from "".\\..\\Support\\LoopTester.fl"";
+
+            export Tester = 10;
+        ";
+
+        var diagnostics = "The imports in the following files are creating a loop: \nD:\\Programming\\FlintstoneCompiler\\Source\\FTests\\CodeAnalysis\\Diagnostics\\Code\\Tester.fl\nD:\\Programming\\FlintstoneCompiler\\Source\\FTests\\CodeAnalysis\\Diagnostics\\Support\\LoopTester.fl";
+
+        AssertDiagnostics(text, diagnostics, inFile: true, singleLine: true);
+    }
+    #endregion Import
+
+    #region Property Declaration
+    [Fact]
+    internal void Binder_PropertyDeclaration_MissingName()
+    {
+        var text = @"
+            ‹export› ‹=› 10;
+        ";
+
+        var diagnostics = @$"
+            Property name cannot be empty.
+            Unexpected token <EqualsToken>. Expected <IdentifierToken>.
+        ";
+
+        AssertDiagnostics(text, diagnostics);
+    }
+
+    [Fact]
+    internal void Binder_PropertyDeclaration_InvalidName()
+    {
+        var text = @"
+            export ‹int› = 10;
+        ";
+
+        var diagnostics = @$"
+            'int' is a reserved keyword and cannot be used as an identifier.
+        ";
+
+        AssertDiagnostics(text, diagnostics);
+    }
+
+    [Fact]
+    internal void Binder_PropertyDeclaration_AlreadyDeclared()
+    {
+        var text = @"
+            export X = 10;
+            export Y = 20;
+            export ‹X› = 30;
+        ";
+
+        var diagnostics = @$"
+            'X' is already declared in the current scope.
+        ";
+
+        AssertDiagnostics(text, diagnostics);
+    }
+
+    [Fact]
+    internal void Binder_PropertyDeclaration_VoidType()
+    {
+        var text = @"
+            export A: ‹void› = 10;
+          ";
+
+        var diagnostics = @$"
+            A property cannot be declared with the type <void>.
+        ";
+
+        AssertDiagnostics(text, diagnostics);
+    }
+
+    [Fact]
+    internal void Binder_PropertyDeclaration_VoidReturnType()
+    {
+        var text = @"
+            export X = ‹Print(""21"")›;
+          ";
+
+        var diagnostics = @$"
+            The expression is not expected to have a return type of <void>.
+        ";
+
+        AssertDiagnostics(text, diagnostics);
+    }
+
+    [Fact]
+    internal void Binder_PropertyDeclaration_IncorrectType()
+    {
+        var text = @"
+            export A: ‹number› = false;
+          ";
+
+        var diagnostics = @$"
+            'number' is not a valid type name.
+        ";
+
+        AssertDiagnostics(text, diagnostics);
+    }
+
+    [Fact]
+    internal void Binder_PropertyDeclaration_CannotConvert()
+    {
+        var text = @"
+            class Test() {}
+            
+            export A: Test = ‹10.2›;
+        ";
+
+        var diagnostics = @$"
+            Cannot convert expression type from <double> to <Test>.
+        ";
+
+        AssertDiagnostics(text, diagnostics);
+    }
+
+    [Fact]
+    internal void Binder_PropertyDeclaration_CannotConvertImplicitly()
+    {
+        var text = @"
+            export A: int = ‹""Flintstone""›;
+          ";
+
+        var diagnostics = @$"
+            Cannot convert expression type from <string> to <int>. An explicit conversion exists. Are you missing a cast?
+        ";
+
+        AssertDiagnostics(text, diagnostics);
+    }
+    #endregion Property Declaration
 
     #region Function Declaration
     [Fact]
@@ -929,7 +1150,7 @@ public class DiagnosticTest
     }
 
     [Fact]
-    internal void Binder_CallExpression_InvalidParameter()
+    internal void Binder_CallExpression_InvalidArgument()
     {
         var text = @"
             function Add(a: int, b: int) : int { return a + b; }
@@ -944,7 +1165,7 @@ public class DiagnosticTest
     }
 
     [Fact]
-    internal void Binder_CallExpression_IncorrectArgumentCount_FewerParameters()
+    internal void Binder_CallExpression_IncorrectArgumentCount_FewerArgument()
     {
         var text = @"
             function Add(a: int, b: int) : int { return a + b; }
@@ -959,7 +1180,7 @@ public class DiagnosticTest
     }
 
     [Fact]
-    internal void Binder_CallExpression_IncorrectArgumentCount_AdditionalParameters()
+    internal void Binder_CallExpression_IncorrectArgumentCount_AdditionalArguments()
     {
         var text = @"
             Print(1, ‹2, 3, 4›);
@@ -1197,7 +1418,7 @@ public class DiagnosticTest
     }
 
     [Fact]
-    internal void Binder_NewObjectExpression_IncorrectArgumentCount_FewerParameters()
+    internal void Binder_NewObjectExpression_IncorrectArgumentCount_FewerArguments()
     {
         var text = @"
             class Point(a: int, b: int) {}
@@ -1212,7 +1433,7 @@ public class DiagnosticTest
     }
 
     [Fact]
-    internal void Binder_NewObjectExpression_IncorrectArgumentCount_AdditionalParameters()
+    internal void Binder_NewObjectExpression_IncorrectArgumentCount_AdditionalArguments()
     {
         var text = @"
             class Point(a: int, b: int) {}
@@ -1249,10 +1470,10 @@ public class DiagnosticTest
         var text = @"
             class Point(x: int, y: int) 
             {
-                let X = x;
-                let Y = y;
+                export X = x;
+                export Y = y;
 
-                function Distance(other: Point): double
+                export function Distance(other: Point): double
                 {
                     return (((x - other.x) ^ 2) + ((y - other.y) ^ 2)) ^ 0.5;
                 }
@@ -1274,10 +1495,10 @@ public class DiagnosticTest
         var text = @"
             class Point(x: int, y: int) 
             {
-                let X = x;
-                let Y = y;
+                export X = x;
+                export Y = y;
 
-                function Distance(other: Point): double
+                export function Distance(other: Point): double
                 {
                     return (((x - other.x) ^ 2) + ((y - other.y) ^ 2)) ^ 0.5;
                 }
@@ -1300,10 +1521,10 @@ public class DiagnosticTest
         var text = @"
             class Point(x: int, y: int) 
             {
-                let X = x;
-                let Y = y;
+                export X = x;
+                export Y = y;
 
-                function Distance(other: Point): double
+                export function Distance(other: Point): double
                 {
                     return (((x - other.x) ^ 2) + ((y - other.y) ^ 2)) ^ 0.5;
                 }
@@ -1326,10 +1547,10 @@ public class DiagnosticTest
         var text = @"
             class Point(x: int, y: int) 
             {
-                let X = x;
-                let Y = y;
+                export X = x;
+                export Y = y;
 
-                function Distance(other: Point): double
+                export function Distance(other: Point): double
                 {
                     return (((x - other.x) ^ 2) + ((y - other.y) ^ 2)) ^ 0.5;
                 }
@@ -1345,19 +1566,161 @@ public class DiagnosticTest
 
         AssertDiagnostics(text, diagnostics);
     }
+    
+    [Fact]
+    internal void Binder_AccessExpression_InvalidMemberExpression1()
+    {
+        var text = @"
+            class Point(x: int, y: int) 
+            {
+                export X = x;
+                export Y = y;
+
+                export function Distance(other: Point): double
+                {
+                    return (((x - other.x) ^ 2) + ((y - other.y) ^ 2)) ^ 0.5;
+                }
+            }
+
+            let point = new Point(2, 2);
+            Print(point.‹false›.X);
+        ";
+
+        var diagnostics = @$"
+            Invalid member expression.
+        ";
+
+        AssertDiagnostics(text, diagnostics);
+    }
+
+    [Fact]
+    internal void Binder_AccessExpression_InvalidMemberExpression2()
+    {
+        var text = @"
+            class Point(x: int, y: int) 
+            {
+                export X = x;
+                export Y = y;
+
+                export function Distance(other: Point): double
+                {
+                    return (((x - other.x) ^ 2) + ((y - other.y) ^ 2)) ^ 0.5;
+                }
+            }
+
+            let point = new Point(2, 2);
+            Print(point.‹""Y""›.X);
+        ";
+
+        var diagnostics = @$"
+            Invalid member expression.
+        ";
+
+        AssertDiagnostics(text, diagnostics);
+    }
+
+    [Fact]
+    internal void Binder_AccessExpression_InvalidMemberExpression3()
+    {
+        var text = @"
+            class Point(x: int, y: int) 
+            {
+                export X = x;
+                export Y = y;
+
+                export function Distance(other: Point): double
+                {
+                    return (((x - other.x) ^ 2) + ((y - other.y) ^ 2)) ^ 0.5;
+                }
+            }
+
+            let point = new Point(2, 2);
+            Print(point.‹10.2›.X);
+        ";
+
+        var diagnostics = @$"
+            Invalid member expression.
+        ";
+
+        AssertDiagnostics(text, diagnostics);
+    }
+
+    [Fact]
+    internal void Binder_AccessExpression_NotExported1()
+    {
+        var text = @"
+            class Point(x: int, y: int) 
+            {
+                export X = x;
+                export Y = y;
+
+                export function Distance(other: Point): double
+                {
+                    return (((x - other.x) ^ 2) + ((y - other.y) ^ 2)) ^ 0.5;
+                }
+            }
+
+            let point = new Point(2, 2);
+            Print(point.‹x›);
+        ";
+
+        var diagnostics = @$"
+            The property 'x' is not defined as an exported member.
+        ";
+
+        AssertDiagnostics(text, diagnostics);
+    }
+
+    [Fact]
+    internal void Binder_AccessExpression_NotExported2()
+    {
+        var text = @"
+            class Test1(x: int) { export X = x; }
+            class Test2(x: Test1) { function GetTest1(): Test1 { return x; } }
+            class Test3(x: Test2) { export function GetTest2(): Test2 { return x; } }
+
+            let test1 = new Test1(10);
+            let test2 = new Test2(test1);
+            let test3 = new Test3(test2);
+            
+            Print(test3.GetTest2().‹GetTest1›().X);
+        ";
+
+        var diagnostics = @$"
+            The function 'GetTest1' is not defined as an exported member.
+        ";
+
+        AssertDiagnostics(text, diagnostics);
+    }
     #endregion Class Member
 
-    private static void AssertDiagnostics(string text, string diagnosticText)
+    private static void AssertDiagnostics(string text, string diagnosticText, bool inFile = false,
+        bool singleLine = false)
     {
         var annotatedText = AnnotatedText.Parse(text);
-        var expectedDiagnostics = AnnotatedText.UnIndentLines(diagnosticText);
+        var expectedDiagnostics = singleLine ? [diagnosticText] : AnnotatedText.UnIndentLines(diagnosticText);
 
         if (annotatedText.TextSpans.Length != expectedDiagnostics.Length)
         {
             throw new Exception("Must mark as many spans as there are expected diagnostics.");
         }
 
-        var tree = SyntaxTree.Parse(annotatedText.Text);
+        SyntaxTree tree;
+        if (inFile)
+        {
+            var path = Path.GetFullPath(filePath);
+            File.AppendAllText(path, annotatedText.Text);
+
+            tree = SyntaxTree.Load(path);
+
+            File.Delete(path);
+            File.Create(path).Close();
+        }
+        else
+        {
+            tree = SyntaxTree.Parse(annotatedText.Text);
+        }
+
         var interpreter = new Interpreter(tree);
         var result = interpreter.Interpret(isTest: true);
         var diagnostics = result.Diagnostics.Sort(static (x, y) => x.Location.Span.CompareTo(y.Location.Span));
