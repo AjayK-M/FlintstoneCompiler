@@ -1,8 +1,10 @@
+using FInterpreter.CodeAnalysis.Text;
+
 namespace FInterpreter.CodeAnalysis.Syntax;
 
-internal sealed class SyntaxConditionSet(SyntaxTree tree, SyntaxToken keywordToken, SyntaxToken? openParenthesisToken,
+internal sealed class SyntaxConditionSet(SourceText text, SyntaxToken keywordToken, SyntaxToken? openParenthesisToken,
     SyntaxExpression? conditionExpression, SyntaxToken? closeParenthesisToken)
-: SyntaxSet(tree)
+: SyntaxSet(text)
 {
     public override SyntaxKind Kind => SyntaxKind.ConditionSet;
 

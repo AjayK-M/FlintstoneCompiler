@@ -1,8 +1,10 @@
+using FInterpreter.CodeAnalysis.Text;
+
 namespace FInterpreter.CodeAnalysis.Syntax;
 
-internal sealed class SyntaxWhileStatement(SyntaxTree tree, SyntaxToken whileKeyword, SyntaxToken openParenthesisToken,
+internal sealed class SyntaxWhileStatement(SourceText text, SyntaxToken whileKeyword, SyntaxToken openParenthesisToken,
     SyntaxExpression conditionExpression, SyntaxToken closeParenthesisToken, SyntaxStatement bodyStatement) 
-: SyntaxStatement(tree)
+: SyntaxStatement(text)
 {
     public override SyntaxKind Kind => SyntaxKind.WhileStatement;
 

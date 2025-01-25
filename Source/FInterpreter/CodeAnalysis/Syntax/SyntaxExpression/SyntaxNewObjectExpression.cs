@@ -1,11 +1,12 @@
 using System.Collections.Immutable;
+using FInterpreter.CodeAnalysis.Text;
 
 namespace FInterpreter.CodeAnalysis.Syntax;
 
-internal sealed class SyntaxNewObjectExpression(SyntaxTree tree, SyntaxToken newKeyword,
+internal sealed class SyntaxNewObjectExpression(SourceText text, SyntaxToken newKeyword,
     SyntaxExpression classExpression, SyntaxToken openParenthesisToken, ImmutableArray<SyntaxArgumentSet> argumentSets,
     SyntaxToken closeParenthesisToken)
-: SyntaxExpression(tree)
+: SyntaxExpression(text)
 {
     public override SyntaxKind Kind => SyntaxKind.NewObjectExpression;
 

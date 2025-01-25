@@ -1,10 +1,11 @@
 using System.Collections.Immutable;
+using FInterpreter.CodeAnalysis.Text;
 
 namespace FInterpreter.CodeAnalysis.Syntax;
 
-internal sealed class SyntaxVariableExpression(SyntaxTree tree, SyntaxToken identifierToken,
+internal sealed class SyntaxVariableExpression(SourceText text, SyntaxToken identifierToken,
     ImmutableArray<SyntaxIndexSet> indexSets)
-: SyntaxExpression(tree)
+: SyntaxExpression(text)
 {
     public override SyntaxKind Kind => SyntaxKind.VariableExpression;
 

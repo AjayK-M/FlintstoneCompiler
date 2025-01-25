@@ -1,8 +1,10 @@
+using FInterpreter.CodeAnalysis.Text;
+
 namespace FInterpreter.CodeAnalysis.Syntax;
 
-internal sealed class SyntaxReturnStatement(SyntaxTree tree, SyntaxToken returnKeyword, SyntaxExpression? expression,
+internal sealed class SyntaxReturnStatement(SourceText text, SyntaxToken returnKeyword, SyntaxExpression? expression,
     SyntaxToken endOfLineToken) 
-: SyntaxStatement(tree)
+: SyntaxStatement(text)
 {
     public override SyntaxKind Kind => SyntaxKind.ReturnStatement;
 

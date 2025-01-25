@@ -1,7 +1,9 @@
+using FInterpreter.CodeAnalysis.Text;
+
 namespace FInterpreter.CodeAnalysis.Syntax;
 
-internal sealed class SyntaxContinueStatement(SyntaxTree tree, SyntaxToken continueKeyword, SyntaxToken endOfLineToken)
-: SyntaxStatement(tree)
+internal sealed class SyntaxContinueStatement(SourceText text, SyntaxToken continueKeyword, SyntaxToken endOfLineToken)
+: SyntaxStatement(text)
 {
     public override SyntaxKind Kind => SyntaxKind.ContinueStatement;
 

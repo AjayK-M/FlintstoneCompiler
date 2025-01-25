@@ -1,9 +1,11 @@
+using FInterpreter.CodeAnalysis.Text;
+
 namespace FInterpreter.CodeAnalysis.Syntax;
 
-internal sealed class SyntaxImportComponent(SyntaxTree tree, SyntaxToken importKeyword, SyntaxToken linkedSymbolToken,
+internal sealed class SyntaxImportComponent(SourceText text, SyntaxToken importKeyword, SyntaxToken linkedSymbolToken,
     SyntaxToken fromKeyword, SyntaxToken relativePath, SyntaxToken? asKeyword, SyntaxToken? nameToken,
     SyntaxToken endOfLineToken) 
-: SyntaxComponent(tree)
+: SyntaxComponent(text)
 {
     public override SyntaxKind Kind => SyntaxKind.ImportComponent;
 

@@ -1,7 +1,9 @@
+using FInterpreter.CodeAnalysis.Text;
+
 namespace FInterpreter.CodeAnalysis.Syntax;
 
-internal sealed class SyntaxExpressionStatement(SyntaxTree tree, SyntaxExpression expression, SyntaxToken endOfLineToken) 
-: SyntaxStatement(tree)
+internal sealed class SyntaxExpressionStatement(SourceText text, SyntaxExpression expression, SyntaxToken endOfLineToken) 
+: SyntaxStatement(text)
 {
     public override SyntaxKind Kind => SyntaxKind.ExpressionStatement;
 

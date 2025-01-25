@@ -1,10 +1,11 @@
 using System.Collections.Immutable;
+using FInterpreter.CodeAnalysis.Text;
 
 namespace FInterpreter.CodeAnalysis.Syntax;
 
-internal sealed class SyntaxTypeSet(SyntaxTree tree, SyntaxToken identifierToken,
+internal sealed class SyntaxTypeSet(SourceText text, SyntaxToken identifierToken,
     ImmutableArray<SyntaxToken> openSquareBracketTokens, ImmutableArray<SyntaxToken> closeSquareBracketTokens)
-: SyntaxSet(tree)
+: SyntaxSet(text)
 {
     public override SyntaxKind Kind => SyntaxKind.TypeSet;
 

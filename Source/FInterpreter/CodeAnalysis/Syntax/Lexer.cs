@@ -5,10 +5,9 @@ using FInterpreter.CodeAnalysis.Text;
 
 namespace FInterpreter.CodeAnalysis.Syntax;
 
-internal sealed class Lexer(SyntaxTree tree)
+internal sealed class Lexer(SourceText text)
 {
-    private readonly SyntaxTree _tree = tree;
-    private readonly SourceText _text = tree.Text;
+    private readonly SourceText _text = text;
     private int _start;
     private int _position;
     private SyntaxKind _kind;
@@ -202,7 +201,7 @@ internal sealed class Lexer(SyntaxTree tree)
                 }
                 else
                 {
-                    var location = new TextLocation(_tree, _position, 1);
+                    var location = new TextLocation(_text, _position, 1);
                     Diagnostics.ReportBadCharacter(location, Current);
                     Next();
                 }
@@ -219,7 +218,7 @@ internal sealed class Lexer(SyntaxTree tree)
             text ??= (_text.ToString(_start, _position - _start));
         }
 
-        return new SyntaxToken(_tree, _kind, _start, text, _value);
+        return new SyntaxToken(_text, _kind, _start, text, _value);
     }
 
     private void ReadWhitespace()
@@ -248,7 +247,7 @@ internal sealed class Lexer(SyntaxTree tree)
         var length = _position - _start;
         var text = _text.ToString(_start, length);
 
-        TextLocation location = new(_tree, _start, length);
+        TextLocation location = new(_text, _start, length);
         if (!isDouble)
         {
             if (!int.TryParse(text, out var value))
@@ -310,7 +309,7 @@ internal sealed class Lexer(SyntaxTree tree)
                 case '\0':
                 case '\r':
                 case '\n':
-                    Diagnostics.ReportUnterminatedString(new TextLocation(_tree, _start, 1));
+                    Diagnostics.ReportUnterminatedString(new TextLocation(_text, _start, 1));
                     done = true;
 
                     break;

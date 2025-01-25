@@ -1,7 +1,9 @@
+using FInterpreter.CodeAnalysis.Text;
+
 namespace FInterpreter.CodeAnalysis.Syntax;
 
-internal sealed class SyntaxBreakStatement(SyntaxTree tree, SyntaxToken breakKeyword, SyntaxToken endOfLineToken) 
-: SyntaxStatement(tree)
+internal sealed class SyntaxBreakStatement(SourceText text, SyntaxToken breakKeyword, SyntaxToken endOfLineToken) 
+: SyntaxStatement(text)
 {
     public override SyntaxKind Kind => SyntaxKind.BreakStatement;
 

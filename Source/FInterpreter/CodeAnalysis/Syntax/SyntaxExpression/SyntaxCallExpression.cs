@@ -1,11 +1,12 @@
 using System.Collections.Immutable;
+using FInterpreter.CodeAnalysis.Text;
 
 namespace FInterpreter.CodeAnalysis.Syntax;
 
-internal sealed class SyntaxCallExpression(SyntaxTree tree, SyntaxExpression functionExpression,
+internal sealed class SyntaxCallExpression(SourceText text, SyntaxExpression functionExpression,
     SyntaxToken openParenthesisToken, ImmutableArray<SyntaxArgumentSet> argumentSets, SyntaxToken closeParenthesisToken,
     ImmutableArray<SyntaxIndexSet> indexSets) 
-: SyntaxExpression(tree)
+: SyntaxExpression(text)
 {
     public override SyntaxKind Kind => SyntaxKind.CallExpression;
 

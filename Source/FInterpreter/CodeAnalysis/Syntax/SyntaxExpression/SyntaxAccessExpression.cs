@@ -1,10 +1,11 @@
 using System.Collections.Immutable;
+using FInterpreter.CodeAnalysis.Text;
 
 namespace FInterpreter.CodeAnalysis.Syntax;
 
-internal sealed class SyntaxAccessExpression(SyntaxTree tree, ImmutableArray<SyntaxDotSet> dotSets,
+internal sealed class SyntaxAccessExpression(SourceText text, ImmutableArray<SyntaxDotSet> dotSets,
     SyntaxExpression memberExpression)
-: SyntaxExpression(tree)
+: SyntaxExpression(text)
 {
     public override SyntaxKind Kind => SyntaxKind.AccessExpression;
 

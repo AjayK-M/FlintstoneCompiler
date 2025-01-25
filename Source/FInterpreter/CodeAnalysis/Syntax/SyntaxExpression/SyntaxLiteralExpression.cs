@@ -1,7 +1,9 @@
+using FInterpreter.CodeAnalysis.Text;
+
 namespace FInterpreter.CodeAnalysis.Syntax;
 
-internal sealed class SyntaxLiteralExpression(SyntaxTree tree, SyntaxToken literalToken, object value) 
-: SyntaxExpression(tree)
+internal sealed class SyntaxLiteralExpression(SourceText text, SyntaxToken literalToken, object value) 
+: SyntaxExpression(text)
 {
     public override SyntaxKind Kind => SyntaxKind.LiteralExpression;
 

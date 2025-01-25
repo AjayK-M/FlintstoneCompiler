@@ -1,7 +1,9 @@
+using FInterpreter.CodeAnalysis.Text;
+
 namespace FInterpreter.CodeAnalysis.Syntax;
 
-internal sealed class SyntaxArraySet(SyntaxTree tree, SyntaxExpression elementExpression, SyntaxToken? commaToken) 
-: SyntaxSet(tree)
+internal sealed class SyntaxArraySet(SourceText text, SyntaxExpression elementExpression, SyntaxToken? commaToken) 
+: SyntaxSet(text)
 {
     public override SyntaxKind Kind => SyntaxKind.ArraySet;
     

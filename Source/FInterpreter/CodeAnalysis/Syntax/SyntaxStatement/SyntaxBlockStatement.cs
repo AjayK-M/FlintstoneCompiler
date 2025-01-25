@@ -1,10 +1,11 @@
 using System.Collections.Immutable;
+using FInterpreter.CodeAnalysis.Text;
 
 namespace FInterpreter.CodeAnalysis.Syntax;
 
-internal sealed class SyntaxBlockStatement(SyntaxTree tree, SyntaxToken openBraceToken,
+internal sealed class SyntaxBlockStatement(SourceText text, SyntaxToken openBraceToken,
     ImmutableArray<SyntaxStatement> statements, SyntaxToken closeBraceToken) 
-: SyntaxStatement(tree)
+: SyntaxStatement(text)
 {
     public override SyntaxKind Kind => SyntaxKind.BlockStatement;
 

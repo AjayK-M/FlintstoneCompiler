@@ -1,10 +1,11 @@
 using System.Collections.Immutable;
+using FInterpreter.CodeAnalysis.Text;
 
 namespace FInterpreter.CodeAnalysis.Syntax;
 
-internal sealed class SyntaxArrayExpression(SyntaxTree tree, SyntaxToken openSquareBracketToken,
+internal sealed class SyntaxArrayExpression(SourceText text, SyntaxToken openSquareBracketToken,
     ImmutableArray<SyntaxArraySet> arraySets, SyntaxToken closeSquareBracketToken) 
-: SyntaxExpression(tree)
+: SyntaxExpression(text)
 {
     public override SyntaxKind Kind => SyntaxKind.ArrayExpression;
 

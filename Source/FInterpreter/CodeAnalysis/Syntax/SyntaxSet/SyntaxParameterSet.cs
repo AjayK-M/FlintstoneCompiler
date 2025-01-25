@@ -1,8 +1,10 @@
+using FInterpreter.CodeAnalysis.Text;
+
 namespace FInterpreter.CodeAnalysis.Syntax;
 
-internal sealed class SyntaxParameterSet(SyntaxTree tree, SyntaxToken identifierToken, SyntaxToken? colonToken,
+internal sealed class SyntaxParameterSet(SourceText text, SyntaxToken identifierToken, SyntaxToken? colonToken,
     SyntaxTypeSet? typeSet, SyntaxToken? commaToken) 
-: SyntaxSet(tree)
+: SyntaxSet(text)
 {
     public override SyntaxKind Kind => SyntaxKind.ParameterSet;
 

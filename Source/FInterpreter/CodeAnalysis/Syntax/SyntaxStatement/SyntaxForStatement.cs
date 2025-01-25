@@ -1,9 +1,11 @@
+using FInterpreter.CodeAnalysis.Text;
+
 namespace FInterpreter.CodeAnalysis.Syntax;
 
-internal sealed class SyntaxForStatement(SyntaxTree tree, SyntaxToken forKeyword, SyntaxToken identifierToken,
+internal sealed class SyntaxForStatement(SourceText text, SyntaxToken forKeyword, SyntaxToken identifierToken,
     SyntaxToken equalsToken, SyntaxExpression startExpression, SyntaxToken toKeyword, SyntaxExpression endExpression,
     SyntaxStatement bodyStatement) 
-: SyntaxStatement(tree)
+: SyntaxStatement(text)
 {
     public override SyntaxKind Kind => SyntaxKind.ForStatement;
 

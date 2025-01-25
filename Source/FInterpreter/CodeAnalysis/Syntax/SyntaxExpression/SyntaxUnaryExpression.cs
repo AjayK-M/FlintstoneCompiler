@@ -1,7 +1,9 @@
+using FInterpreter.CodeAnalysis.Text;
+
 namespace FInterpreter.CodeAnalysis.Syntax;
 
-internal sealed class SyntaxUnaryExpression(SyntaxTree tree, SyntaxToken operatorToken, SyntaxExpression operand)
-: SyntaxExpression(tree)
+internal sealed class SyntaxUnaryExpression(SourceText text, SyntaxToken operatorToken, SyntaxExpression operand)
+: SyntaxExpression(text)
 {
     public override SyntaxKind Kind => SyntaxKind.UnaryExpression;
 

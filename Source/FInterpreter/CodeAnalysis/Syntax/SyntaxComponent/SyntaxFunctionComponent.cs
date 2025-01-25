@@ -1,12 +1,13 @@
 using System.Collections.Immutable;
+using FInterpreter.CodeAnalysis.Text;
 
 namespace FInterpreter.CodeAnalysis.Syntax;
 
-internal sealed class SyntaxFunctionComponent(SyntaxTree tree, SyntaxToken? exportToken,
+internal sealed class SyntaxFunctionComponent(SourceText text, SyntaxToken? exportToken,
     SyntaxToken functionKeyword, SyntaxToken identifierToken, SyntaxToken openParenthesisToken,
     ImmutableArray<SyntaxParameterSet> parameterSets, SyntaxToken closeParenthesisToken, SyntaxToken? colonToken,
     SyntaxTypeSet? typeSet, SyntaxStatement bodyStatement)
-: SyntaxComponent(tree), ISyntaxParameterizedComponent
+: SyntaxComponent(text), ISyntaxParameterizedComponent
 {
     public override SyntaxKind Kind => SyntaxKind.FunctionComponent;
 

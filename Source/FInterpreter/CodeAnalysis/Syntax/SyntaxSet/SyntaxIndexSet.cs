@@ -1,8 +1,10 @@
+using FInterpreter.CodeAnalysis.Text;
+
 namespace FInterpreter.CodeAnalysis.Syntax;
 
-internal sealed class SyntaxIndexSet(SyntaxTree tree, SyntaxToken openSquareBracketToken,
+internal sealed class SyntaxIndexSet(SourceText text, SyntaxToken openSquareBracketToken,
     SyntaxExpression indexExpression, SyntaxToken closeSquareBracketToken)
-: SyntaxSet(tree)
+: SyntaxSet(text)
 {
     public override SyntaxKind Kind => SyntaxKind.IndexSet;
 

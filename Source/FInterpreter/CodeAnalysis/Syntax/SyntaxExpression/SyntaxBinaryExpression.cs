@@ -1,8 +1,10 @@
+using FInterpreter.CodeAnalysis.Text;
+
 namespace FInterpreter.CodeAnalysis.Syntax;
 
-internal sealed class SyntaxBinaryExpression(SyntaxTree tree, SyntaxExpression leftOperand, SyntaxToken operatorToken,
+internal sealed class SyntaxBinaryExpression(SourceText text, SyntaxExpression leftOperand, SyntaxToken operatorToken,
     SyntaxExpression rightOperand) 
-: SyntaxExpression(tree)
+: SyntaxExpression(text)
 {
     public override SyntaxKind Kind => SyntaxKind.BinaryExpression;
 

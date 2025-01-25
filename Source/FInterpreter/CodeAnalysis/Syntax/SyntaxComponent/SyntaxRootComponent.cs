@@ -1,14 +1,15 @@
 using System.Collections.Immutable;
+using FInterpreter.CodeAnalysis.Text;
 
 namespace FInterpreter.CodeAnalysis.Syntax;
 
-internal sealed class SyntaxRootComponent(SyntaxTree tree, ImmutableArray<SyntaxComponent> components, string path)
-: SyntaxComponent(tree)
+internal sealed class SyntaxRootComponent(SourceText text, ImmutableArray<SyntaxComponent> components)
+: SyntaxComponent(text)
 {
     public override SyntaxKind Kind => SyntaxKind.RootComponent;
 
     public ImmutableArray<SyntaxComponent> Components { get; } = components;
-    public string Path { get; } = path;
+    public string Path { get; } = text.Path;
 
     public ImmutableArray<SyntaxPropertyComponent> GetPropertyComponents()
     {

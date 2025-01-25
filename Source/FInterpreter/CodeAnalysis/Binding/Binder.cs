@@ -927,7 +927,7 @@ internal sealed class Binder
                 var start = argumentSets[parameters.Length].ArgumentExpression.Span.Start;
                 var end = endToken.Span.End - start - 1;
                 var additionArgumentSpan = new TextSpan(start, end);
-                var additionArgumentLocation = new TextLocation(_data.Tree, additionArgumentSpan);
+                var additionArgumentLocation = new TextLocation(_data.Tree.Text, additionArgumentSpan);
 
                 binder.Diagnostics.ReportIncorrectArgumentCount(additionArgumentLocation, symbolKind, symbol.Name,
                     parameters.Length, argumentSets.Length);

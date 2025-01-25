@@ -1,22 +1,23 @@
 using System.Collections.Immutable;
 using FInterpreter.CodeAnalysis.Diagnostics;
+using FInterpreter.CodeAnalysis.Text;
 
 namespace FInterpreter.CodeAnalysis.Syntax;
 
 internal sealed class Parser
 {
-    private readonly SyntaxTree _tree;
-    private readonly string _path;
+    private readonly SourceText _text;
+    private readonly bool _isScript;
     private readonly SyntaxToken[] _tokens;
     private int _position;
 
-    public Parser(SyntaxTree tree, string path)
+    public Parser(SourceText text)
     {
-        _tree = tree;
-        _path = path;
+        _text = text;
+        _isScript = text.Path.Equals(Constants.root);
 
         var tokens = new List<SyntaxToken>();
-        var lexer = new Lexer(tree);
+        var lexer = new Lexer(text);
 
         SyntaxToken token;
         do
@@ -57,7 +58,7 @@ internal sealed class Parser
         }
 
         Diagnostics.ReportUnexpectedToken(Current.Location, Current.Kind.ToString(), kind.ToString());
-        return new SyntaxToken(_tree, kind, Current.Position, "", value: null, isMissing: true);
+        return new SyntaxToken(_text, kind, Current.Position, "", value: null, isMissing: true);
     }
 
     private SyntaxToken? MatchPossibleToken(SyntaxKind kind)
@@ -67,10 +68,10 @@ internal sealed class Parser
 
     public SyntaxRootComponent Parse()
     {
-        var components = _path.Equals(Constants.root) ? ParseComponents([]) : ParseComponents();
+        var components = _isScript ? ParseComponents([]) : ParseComponents();
         _ = MatchToken(SyntaxKind.EndOfFileToken);
 
-        return new SyntaxRootComponent(_tree, components, _path);
+        return new SyntaxRootComponent(_text, components);
     }
 
     private ImmutableArray<SyntaxComponent> ParseComponents()
@@ -94,7 +95,7 @@ internal sealed class Parser
             var proxyToken = asKeyword != null ? MatchToken(SyntaxKind.IdentifierToken) : null;
             var endOfLineToken = MatchToken(SyntaxKind.EndOfLineToken);
 
-            var importComponent = new SyntaxImportComponent(_tree, importKeyword, identifierToken, fromKeyword, location,
+            var importComponent = new SyntaxImportComponent(_text, importKeyword, identifierToken, fromKeyword, location,
                 asKeyword, proxyToken, endOfLineToken);
 
             importComponents.Add(importComponent);
@@ -166,7 +167,7 @@ internal sealed class Parser
         var sourceExpression = ParseExpression();
         var endOfLineToken = MatchToken(SyntaxKind.EndOfLineToken);
 
-        return new SyntaxPropertyComponent(_tree, exportToken, identifierToken, colonToken, typeSet,
+        return new SyntaxPropertyComponent(_text, exportToken, identifierToken, colonToken, typeSet,
             equalsOperator, sourceExpression, endOfLineToken);
     }
 
@@ -184,7 +185,7 @@ internal sealed class Parser
 
         var bodyStatement = ParseStatement();
 
-        return new SyntaxFunctionComponent(_tree, exportToken, functionKeyword, identifierToken, openParenthesisToken,
+        return new SyntaxFunctionComponent(_text, exportToken, functionKeyword, identifierToken, openParenthesisToken,
             parameterSets, closeParenthesisToken, colonToken, typeSet, bodyStatement);
     }
 
@@ -203,14 +204,14 @@ internal sealed class Parser
         if (openBraceToken == null)
         {
             Diagnostics.ReportInvalidClassBody(identifierToken.Location);
-            openBraceToken = new SyntaxToken(_tree, SyntaxKind.OpenBraceToken, Current.Position, "",
+            openBraceToken = new SyntaxToken(_text, SyntaxKind.OpenBraceToken, Current.Position, "",
                 value: null, isMissing: true);
 
             errorReported = true;
         }
 
         var components = Current.Kind != SyntaxKind.CloseBraceToken ? ParseComponents() : [];
-        var root = new SyntaxRootComponent(_tree, components, _path);
+        var root = new SyntaxRootComponent(_text, components);
 
         var closeBraceToken = MatchPossibleToken(SyntaxKind.CloseBraceToken);
         if (closeBraceToken == null)
@@ -220,18 +221,18 @@ internal sealed class Parser
                 Diagnostics.ReportInvalidClassBody(identifierToken.Location);
             }
 
-            closeBraceToken = new SyntaxToken(_tree, SyntaxKind.CloseBraceToken, Current.Position, "",
+            closeBraceToken = new SyntaxToken(_text, SyntaxKind.CloseBraceToken, Current.Position, "",
                 value: null, isMissing: true);
         }
 
-        return new SyntaxClassComponent(_tree, exportToken, classKeyword, identifierToken, openParenthesisToken,
+        return new SyntaxClassComponent(_text, exportToken, classKeyword, identifierToken, openParenthesisToken,
             parameterSets, closeParenthesisToken, openBraceToken, root, closeBraceToken);
     }
 
     private SyntaxStatementComponent ParseStatementComponent()
     {
         var statement = ParseStatement();
-        return new SyntaxStatementComponent(_tree, statement);
+        return new SyntaxStatementComponent(_text, statement);
     }
 
     private SyntaxStatement ParseStatement()
@@ -270,7 +271,7 @@ internal sealed class Parser
 
         var closeBraceToken = MatchToken(SyntaxKind.CloseBraceToken);
 
-        return new SyntaxBlockStatement(_tree, openBraceToken, statements.ToImmutableArray(), closeBraceToken);
+        return new SyntaxBlockStatement(_text, openBraceToken, statements.ToImmutableArray(), closeBraceToken);
     }
 
     private SyntaxVariableStatement ParseVariableStatement()
@@ -289,7 +290,7 @@ internal sealed class Parser
         var sourceExpression = ParseExpression();
         var endOfLineToken = MatchToken(SyntaxKind.EndOfLineToken);
 
-        return new SyntaxVariableStatement(_tree, keyword, identifierToken, colonToken, typeSet, equalsToken,
+        return new SyntaxVariableStatement(_text, keyword, identifierToken, colonToken, typeSet, equalsToken,
             sourceExpression, endOfLineToken);
     }
 
@@ -304,7 +305,7 @@ internal sealed class Parser
         var conditionExpression = ParseExpression();
         var closeParenthesisToken = MatchToken(SyntaxKind.CloseParenthesisToken);
 
-        var conditionSet = new SyntaxConditionSet(_tree, ifKeyword, openParenthesisToken, conditionExpression,
+        var conditionSet = new SyntaxConditionSet(_text, ifKeyword, openParenthesisToken, conditionExpression,
             closeParenthesisToken);
         var bodyStatement = ParseStatement();
 
@@ -325,10 +326,10 @@ internal sealed class Parser
                     conditionExpression = ParseExpression();
                     closeParenthesisToken = MatchToken(SyntaxKind.CloseParenthesisToken);
 
-                    var elseIfKeyword = new SyntaxToken(_tree, SyntaxKind.ElseIfCompound, elseKeyword.Span.Start,
+                    var elseIfKeyword = new SyntaxToken(_text, SyntaxKind.ElseIfCompound, elseKeyword.Span.Start,
                         elseIfText, elseIfText);
 
-                    conditionSet = new SyntaxConditionSet(_tree, elseIfKeyword, openParenthesisToken,
+                    conditionSet = new SyntaxConditionSet(_text, elseIfKeyword, openParenthesisToken,
                         conditionExpression, closeParenthesisToken);
                     bodyStatement = ParseStatement();
 
@@ -337,7 +338,7 @@ internal sealed class Parser
                 }
                 else
                 {
-                    conditionSet = new SyntaxConditionSet(_tree, elseKeyword, null, null, null);
+                    conditionSet = new SyntaxConditionSet(_text, elseKeyword, null, null, null);
                     bodyStatement = ParseStatement();
 
                     conditionStatements.Add(conditionSet);
@@ -350,7 +351,7 @@ internal sealed class Parser
             }
         }
 
-        return new SyntaxIfStatement(_tree, conditionStatements.ToImmutableArray(), bodyStatements.ToImmutableArray());
+        return new SyntaxIfStatement(_text, conditionStatements.ToImmutableArray(), bodyStatements.ToImmutableArray());
     }
 
     private SyntaxWhileStatement ParseWhileStatement()
@@ -363,7 +364,7 @@ internal sealed class Parser
 
         var bodyStatement = ParseStatement();
 
-        return new SyntaxWhileStatement(_tree, whileKeyword, openParenthesisToken, conditionExpression,
+        return new SyntaxWhileStatement(_text, whileKeyword, openParenthesisToken, conditionExpression,
             closeParenthesisToken, bodyStatement);
     }
 
@@ -379,7 +380,7 @@ internal sealed class Parser
 
         var bodyStatement = ParseStatement();
 
-        return new SyntaxForStatement(_tree, forKeyword, identifierToken, equalsToken, startExpression, toKeyword,
+        return new SyntaxForStatement(_text, forKeyword, identifierToken, equalsToken, startExpression, toKeyword,
             endExpression, bodyStatement);
     }
 
@@ -387,14 +388,14 @@ internal sealed class Parser
     {
         var continueKeyword = MatchToken(SyntaxKind.ContinueKeyword);
         var endOfLineToken = MatchToken(SyntaxKind.EndOfLineToken);
-        return new SyntaxContinueStatement(_tree, continueKeyword, endOfLineToken);
+        return new SyntaxContinueStatement(_text, continueKeyword, endOfLineToken);
     }
 
     private SyntaxBreakStatement ParseBreakStatement()
     {
         var breakKeyword = MatchToken(SyntaxKind.BreakKeyword);
         var endOfLineToken = MatchToken(SyntaxKind.EndOfLineToken);
-        return new SyntaxBreakStatement(_tree, breakKeyword, endOfLineToken);
+        return new SyntaxBreakStatement(_text, breakKeyword, endOfLineToken);
     }
 
     private SyntaxReturnStatement ParseReturnKeyword()
@@ -409,7 +410,7 @@ internal sealed class Parser
             endOfLineToken = MatchToken(SyntaxKind.EndOfLineToken);
         }
 
-        return new SyntaxReturnStatement(_tree, returnKeyword, expression, endOfLineToken);
+        return new SyntaxReturnStatement(_text, returnKeyword, expression, endOfLineToken);
     }
 
     private SyntaxExpressionStatement ParseExpressionStatement()
@@ -417,7 +418,7 @@ internal sealed class Parser
         var expression = ParseExpression();
         var endOfLineToken = MatchToken(SyntaxKind.EndOfLineToken);
 
-        return new SyntaxExpressionStatement(_tree, expression, endOfLineToken);
+        return new SyntaxExpressionStatement(_text, expression, endOfLineToken);
     }
 
     private SyntaxExpression ParseExpression()
@@ -436,7 +437,7 @@ internal sealed class Parser
 
             if (leftExpression is SyntaxAccessExpression syntaxAccessExpression)
             {
-                var assignmentExpression = new SyntaxAssignmentExpression(_tree, syntaxAccessExpression.MemberExpression,
+                var assignmentExpression = new SyntaxAssignmentExpression(_text, syntaxAccessExpression.MemberExpression,
                     equalsToken, rightExpression);
 
                 syntaxAccessExpression.MemberExpression = assignmentExpression;
@@ -444,7 +445,7 @@ internal sealed class Parser
             }
             else
             {
-                leftExpression = new SyntaxAssignmentExpression(_tree, leftExpression, equalsToken, rightExpression);
+                leftExpression = new SyntaxAssignmentExpression(_text, leftExpression, equalsToken, rightExpression);
             }
         }
 
@@ -460,7 +461,7 @@ internal sealed class Parser
         {
             var operatorToken = NextToken();
             var operand = ParseComputationExpression(unaryOperatorPrecedence);
-            leftExpression = new SyntaxUnaryExpression(_tree, operatorToken, operand);
+            leftExpression = new SyntaxUnaryExpression(_text, operatorToken, operand);
         }
         else
         {
@@ -477,7 +478,7 @@ internal sealed class Parser
 
             var operatorToken = NextToken();
             var rightExpression = ParseComputationExpression(binaryOperatorPrecedence);
-            leftExpression = new SyntaxBinaryExpression(_tree, leftExpression, operatorToken, rightExpression);
+            leftExpression = new SyntaxBinaryExpression(_text, leftExpression, operatorToken, rightExpression);
         }
 
         return leftExpression;
@@ -500,7 +501,7 @@ internal sealed class Parser
         var arraySets = ParseArray();
         var closeSquareBracketToken = MatchToken(SyntaxKind.CloseSquareBracketToken);
 
-        return new SyntaxArrayExpression(_tree, openSquareBracketToken, arraySets, closeSquareBracketToken);
+        return new SyntaxArrayExpression(_text, openSquareBracketToken, arraySets, closeSquareBracketToken);
     }
 
     private SyntaxExpression ParseNewObject()
@@ -523,7 +524,7 @@ internal sealed class Parser
         var argumentSets = callExpression.ArgumentSets;
         var closeParenthesisToken = callExpression.CloseParenthesisToken;
 
-        expression = new SyntaxNewObjectExpression(_tree, newKeyword, classExpression, openParenthesisToken,
+        expression = new SyntaxNewObjectExpression(_text, newKeyword, classExpression, openParenthesisToken,
             argumentSets, closeParenthesisToken);
 
         if (accessExpression != null)
@@ -542,7 +543,7 @@ internal sealed class Parser
         var closeParenthesisToken = MatchToken(SyntaxKind.CloseParenthesisToken);
 
         return new SyntaxParenthesisExpression(
-            _tree, openParenthesisToken, enclosedExpression, closeParenthesisToken);
+            _text, openParenthesisToken, enclosedExpression, closeParenthesisToken);
     }
 
     private SyntaxExpression ParseAccessExpression()
@@ -556,7 +557,7 @@ internal sealed class Parser
             if (Current.Kind == SyntaxKind.PeriodToken)
             {
                 var periodToken = MatchToken(SyntaxKind.PeriodToken);
-                dotSets.Add(new(_tree, expression, periodToken));
+                dotSets.Add(new(_text, expression, periodToken));
             }
             else
             {
@@ -564,7 +565,7 @@ internal sealed class Parser
             }
         }
 
-        var accessExpression = new SyntaxAccessExpression(_tree, dotSets.ToImmutableArray(), expression);
+        var accessExpression = new SyntaxAccessExpression(_text, dotSets.ToImmutableArray(), expression);
         return dotSets.Any() ? accessExpression : expression;
     }
 
@@ -578,7 +579,7 @@ internal sealed class Parser
             var argumentSets = ParseArguments();
             var closeParenthesisToken = MatchToken(SyntaxKind.CloseParenthesisToken);
             var indexSets = ParseIndexSets();
-            expression = new SyntaxCallExpression(_tree, expression, openParenthesisToken, argumentSets,
+            expression = new SyntaxCallExpression(_text, expression, openParenthesisToken, argumentSets,
                 closeParenthesisToken, indexSets);
         }
 
@@ -601,20 +602,20 @@ internal sealed class Parser
         var value = Current.Kind == SyntaxKind.TrueKeyword;
         var keyword = value ? MatchToken(SyntaxKind.TrueKeyword) : MatchToken(SyntaxKind.FalseKeyword);
 
-        return new SyntaxLiteralExpression(_tree, keyword, value);
+        return new SyntaxLiteralExpression(_text, keyword, value);
     }
 
     private SyntaxLiteralExpression ParseNumberLiteral()
     {
         SyntaxKind kind = Current.Kind == SyntaxKind.IntegerToken ? SyntaxKind.IntegerToken : SyntaxKind.DoubleToken;
         var numberToken = MatchToken(kind);
-        return new SyntaxLiteralExpression(_tree, numberToken, numberToken.Value ?? 0);
+        return new SyntaxLiteralExpression(_text, numberToken, numberToken.Value ?? 0);
     }
 
     private SyntaxLiteralExpression ParseStringLiteral()
     {
         var stringToken = MatchToken(SyntaxKind.StringToken);
-        return new SyntaxLiteralExpression(_tree, stringToken, stringToken.Value ?? "");
+        return new SyntaxLiteralExpression(_text, stringToken, stringToken.Value ?? "");
     }
 
     private SyntaxVariableExpression ParseVariableExpression(SyntaxToken? identifierToken = null)
@@ -622,7 +623,7 @@ internal sealed class Parser
         identifierToken ??= MatchToken(SyntaxKind.IdentifierToken);
         var indexSets = ParseIndexSets();
 
-        return new SyntaxVariableExpression(_tree, identifierToken, indexSets);
+        return new SyntaxVariableExpression(_text, identifierToken, indexSets);
     }
 
     private SyntaxTypeSet ParseType()
@@ -645,7 +646,7 @@ internal sealed class Parser
             closeSquareBracketTokens.Add(closeSquareBracketToken);
         }
 
-        return new SyntaxTypeSet(_tree, identifierToken, openSquareBracketTokens.ToImmutableArray(),
+        return new SyntaxTypeSet(_text, identifierToken, openSquareBracketTokens.ToImmutableArray(),
             closeSquareBracketTokens.ToImmutableArray());
     }
 
@@ -664,7 +665,7 @@ internal sealed class Parser
                 comma = MatchToken(SyntaxKind.CommaToken);
             }
 
-            arraySets.Add(new SyntaxArraySet(_tree, elementExpression, comma));
+            arraySets.Add(new SyntaxArraySet(_text, elementExpression, comma));
 
             if (Current == startToken)
             {
@@ -691,7 +692,7 @@ internal sealed class Parser
                 var indexExpression = ParseExpression();
                 var closeSquareBracketToken = MatchToken(SyntaxKind.CloseSquareBracketToken);
 
-                indexSets.Add(new(_tree, openSquareBracketToken, indexExpression, closeSquareBracketToken));
+                indexSets.Add(new(_text, openSquareBracketToken, indexExpression, closeSquareBracketToken));
             }
         }
 
@@ -715,7 +716,7 @@ internal sealed class Parser
                 comma = MatchToken(SyntaxKind.CommaToken);
             }
 
-            parameterSets.Add(new SyntaxParameterSet(_tree, identifierToken, colonToken, typeSet, comma));
+            parameterSets.Add(new SyntaxParameterSet(_text, identifierToken, colonToken, typeSet, comma));
 
             if (Current == startToken)
             {
@@ -741,7 +742,7 @@ internal sealed class Parser
                 comma = MatchToken(SyntaxKind.CommaToken);
             }
 
-            argumentSets.Add(new SyntaxArgumentSet(_tree, argumentExpression, comma));
+            argumentSets.Add(new SyntaxArgumentSet(_text, argumentExpression, comma));
 
             if (Current == startToken)
             {

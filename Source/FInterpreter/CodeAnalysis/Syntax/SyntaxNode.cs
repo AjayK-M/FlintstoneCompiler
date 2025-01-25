@@ -4,9 +4,8 @@ using FInterpreter.CodeAnalysis.Text;
 
 namespace FInterpreter.CodeAnalysis.Syntax;
 
-internal abstract class SyntaxNode(SyntaxTree tree)
+internal abstract class SyntaxNode(SourceText text)
 {
-    public SyntaxTree Tree { get; } = tree;
     public abstract SyntaxKind Kind { get; }
     
     public virtual TextSpan Span
@@ -22,7 +21,7 @@ internal abstract class SyntaxNode(SyntaxTree tree)
         }
     }
 
-    public TextLocation Location => new(Tree, Span);
+    public TextLocation Location => new(text, Span);
 
     public IEnumerable<SyntaxNode> GetChildren()
     {

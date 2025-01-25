@@ -5,13 +5,13 @@ namespace FInterpreter.CodeAnalysis.Syntax;
 
 public sealed partial class SyntaxTree
 {
-    private delegate void ParseHandler(SyntaxTree tree, string path, out SyntaxTreeData treeData);
+    private delegate void ParseHandler(SourceText text, out SyntaxTreeData treeData);
 
-    private SyntaxTree(SourceText text, string path, ParseHandler handler)
+    private SyntaxTree(SourceText text, ParseHandler handler)
     {
         Text = text;
 
-        handler(this, path, out var treeData);
+        handler(Text, out var treeData);
 
         Root = treeData.Root;
         Diagnostics = treeData.Diagnostics;
@@ -26,15 +26,15 @@ public sealed partial class SyntaxTree
         var tokens = new List<SyntaxToken>();
 
         var sourceText = SourceText.From(text);
-        _ = new SyntaxTree(sourceText, path: Constants.root, ParseToken);
+        _ = new SyntaxTree(sourceText, ParseToken);
 
         return tokens;
 
-        void ParseToken(SyntaxTree tree, string path, out SyntaxTreeData treeData)
+        void ParseToken(SourceText text, out SyntaxTreeData treeData)
         {
-            var root = new SyntaxRootComponent(tree, [], path);
+            var root = new SyntaxRootComponent(text, []);
 
-            var lexer = new Lexer(tree);
+            var lexer = new Lexer(text);
             while (true)
             {
                 var token = lexer.Lex();
@@ -103,13 +103,13 @@ public sealed partial class SyntaxTree
         return tokens;
     }
 
-    private static SyntaxTree Parse(SourceText sourceText, string path = Constants.root)
+    private static SyntaxTree Parse(SourceText sourceText)
     {
-        return new SyntaxTree(sourceText, path, Parse);
+        return new SyntaxTree(sourceText, Parse);
 
-        static void Parse(SyntaxTree tree, string path, out SyntaxTreeData treeData)
+        static void Parse(SourceText text, out SyntaxTreeData treeData)
         {
-            var parser = new Parser(tree, path);
+            var parser = new Parser(text);
             var root = parser.Parse();
 
             var diagnostics = new DiagnosticBag();
@@ -124,7 +124,7 @@ public sealed partial class SyntaxTree
         var text = File.ReadAllText(path);
         var sourceText = SourceText.From(text, path);
 
-        return Parse(sourceText, path);
+        return Parse(sourceText);
     }
 
     public static SyntaxTree Parse(string text)

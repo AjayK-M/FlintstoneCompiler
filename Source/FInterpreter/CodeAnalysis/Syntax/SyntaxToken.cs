@@ -2,9 +2,9 @@ using FInterpreter.CodeAnalysis.Text;
 
 namespace FInterpreter.CodeAnalysis.Syntax;
 
-internal sealed class SyntaxToken(SyntaxTree tree, SyntaxKind kind, int position, string text, object? value,
+internal sealed class SyntaxToken(SourceText sourceText, SyntaxKind kind, int position, string text, object? value,
     bool isMissing = false) 
-: SyntaxNode (tree)
+: SyntaxNode (sourceText)
 {
     public override SyntaxKind Kind { get; } = kind;
     public override TextSpan Span => new(Position, Text.Length);

@@ -1,8 +1,10 @@
+using FInterpreter.CodeAnalysis.Text;
+
 namespace FInterpreter.CodeAnalysis.Syntax;
 
-internal sealed class SyntaxParenthesisExpression(SyntaxTree tree, SyntaxToken openParenthesisToken,
+internal sealed class SyntaxParenthesisExpression(SourceText text, SyntaxToken openParenthesisToken,
     SyntaxExpression enclosedExpression, SyntaxToken closeParenthesisToken) 
-: SyntaxExpression(tree)
+: SyntaxExpression(text)
 {
     public override SyntaxKind Kind => SyntaxKind.ParenthesisExpression;
 

@@ -20,17 +20,9 @@ internal sealed class SourceText
     public char this[int index] => _text[index];
     public int Length => _text.Length;
 
-    public int GetLineIndex(int position)
+    public static SourceText From(string text, string path = Constants.root)
     {
-        if (_lineStarts.Count == 0)
-        {
-            _lineStarts.AddRange(Lines.Select(static text => text.Start));
-        }
-
-        var index = _lineStarts.BinarySearch(position);
-        index = index < 0 ? ~index - 1 : index;
-
-        return index;
+        return new SourceText(text, path);
     }
 
     private static ImmutableArray<TextLine> ParseLines(SourceText sourceText, string text)
@@ -90,11 +82,19 @@ internal sealed class SourceText
         return text == "\r\n";
     }
 
-    public static SourceText From(string text, string path = "")
+    public int GetLineIndex(int position)
     {
-        return new SourceText(text, path);
-    }
+        if (_lineStarts.Count == 0)
+        {
+            _lineStarts.AddRange(Lines.Select(static text => text.Start));
+        }
 
+        var index = _lineStarts.BinarySearch(position);
+        index = index < 0 ? ~index - 1 : index;
+
+        return index;
+    }
+    
     public override string ToString()
     {
         return _text;
