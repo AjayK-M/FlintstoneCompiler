@@ -8,6 +8,22 @@ namespace FInterpreter.CodeAnalysis.Binding;
 
 internal sealed class BoundScope
 {
+    public static readonly Dictionary<string, TypeSymbol> BuiltInTypes = [];
+    public static readonly Dictionary<string, FunctionSymbol> BuiltInFunctions = [];
+
+    static BoundScope()
+    {
+        foreach (var builtInFunction in Symbols.BuiltInFunctions.GetAll())
+        {
+            BuiltInFunctions.Add(builtInFunction.Name, builtInFunction);
+        }
+
+        foreach (var builtInType in Symbols.BuiltInTypes.GetAll())
+        {
+            BuiltInTypes.Add(builtInType.Name, builtInType);
+        }
+    }
+
     private readonly bool _isRoot;
     private readonly BoundScope? _parent;
     private readonly FileManager _fileManager;

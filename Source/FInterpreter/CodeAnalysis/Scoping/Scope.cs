@@ -95,11 +95,6 @@ internal sealed class Scope
 
     private void CreateComponentSymbols(SyntaxRootComponent root)
     {
-        foreach (var builtInFunction in BuiltInFunctions.GetAll())
-        {
-            _symbols.Add(builtInFunction.Name, builtInFunction);
-        }
-
         foreach (SyntaxClassComponent classComponent in root.GetClassComponents())
         {
             CreateClassSymbol(classComponent);

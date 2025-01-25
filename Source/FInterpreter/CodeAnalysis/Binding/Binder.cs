@@ -611,35 +611,43 @@ internal sealed class Binder
         }
 
         var name = syntaxVariableExpression.IdentifierToken.Text;
-        var type = BuiltInTypes.GetAll().Where(type => type is IConverter).FirstOrDefault(t => t.Name == name);
-        if (type != null)
+        if (BoundScope.BuiltInTypes.TryGetValue(name, out var type) && type is IConverter)
         {
             var argumentExpression = syntaxExpression.ArgumentSets.First().ArgumentExpression;
             return BindConversion(argumentExpression, null, type, allowExplicit: true);
         }
 
-        var function = _boundScope.GetAvailableSymbol<FunctionSymbol>(name, out var importVariable);
-        if (function == null)
+        FunctionSymbol? function;
+        ImportVariableSymbol? importVariable = null;
+        if (BoundScope.BuiltInFunctions.TryGetValue(name, out var builtInFunction))
         {
-            var location = syntaxExpression.FunctionExpression.Location;
-            if (_data.BaseBinder == null)
-            {
-                Diagnostics.ReportNotAFunction(location);
-            }
-            else
-            {
-                var className = _data.ClassName ?? "";
-                Diagnostics.ReportNotAClassMember(location, name, Constants.function, className);
-            }
-
-            return new BoundErrorExpression();
+            function = builtInFunction;
         }
-
-        if (_data.CheckAccess && !function.Exported)
+        else
         {
-            var location = syntaxExpression.FunctionExpression.Location;
-            Diagnostics.ReportNotAnExportedMember(location, name, Constants.function);
-            return new BoundErrorExpression();
+            function = _boundScope.GetAvailableSymbol<FunctionSymbol>(name, out importVariable);
+            if (function == null)
+            {
+                var location = syntaxExpression.FunctionExpression.Location;
+                if (_data.BaseBinder == null)
+                {
+                    Diagnostics.ReportNotAFunction(location);
+                }
+                else
+                {
+                    var className = _data.ClassName ?? "";
+                    Diagnostics.ReportNotAClassMember(location, name, Constants.function, className);
+                }
+
+                return new BoundErrorExpression();
+            }
+
+            if (_data.CheckAccess && !function.Exported)
+            {
+                var location = syntaxExpression.FunctionExpression.Location;
+                Diagnostics.ReportNotAnExportedMember(location, name, Constants.function);
+                return new BoundErrorExpression();
+            }
         }
 
         var arguments = BindArguments(syntaxExpression.ArgumentSets, syntaxExpression.CloseParenthesisToken, function);
