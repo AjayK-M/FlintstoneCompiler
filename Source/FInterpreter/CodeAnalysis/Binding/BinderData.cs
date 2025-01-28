@@ -1,44 +1,46 @@
 using FInterpreter.CodeAnalysis.Files;
 using FInterpreter.CodeAnalysis.Symbols;
-using FInterpreter.CodeAnalysis.Syntax;
 
 namespace FInterpreter.CodeAnalysis.Binding;
 
 internal sealed class BinderData
 {
-    public BinderData(BinderData _base)
+    public record struct ClassData(Binder Base, string Name, bool CheckAccess)
     {
-        FileManager = _base.FileManager;
-        Tree = _base.Tree;
+        public static implicit operator (Binder, string, bool)(ClassData value)
+        {
+            return (value.Base, value.Name, value.CheckAccess);
+        }
+
+        public static implicit operator ClassData((Binder, string, bool) value)
+        {
+            return new ClassData(value.Item1, value.Item2, value.Item3);
+        }
     }
 
-    public BinderData(FileManager fileManager, SyntaxTree tree)
+    public BinderData(FileManager fileManager, string path)
     {
         FileManager = fileManager;
-        Tree = tree;
+        Path = path;
     }
 
-    public BinderData(BinderData _base, FunctionSymbol function)
+    public BinderData(FileManager fileManager, string path, FunctionSymbol function)
     {
-        FileManager = _base.FileManager;
-        Tree = _base.Tree;
+        FileManager = fileManager;
+        Path = path;
         Function = function;
     }
 
-    public BinderData(BinderData _base, SyntaxTree tree, Binder baseBinder, string className, bool checkAccess)
+    public BinderData(FileManager fileManager, string path, FunctionSymbol? function, ClassData @class)
     {
-        FileManager = _base.FileManager;
-        Tree = tree;
-        Function = _base.Function;
-        BaseBinder = baseBinder;
-        ClassName = className;
-        CheckAccess = checkAccess;
+        FileManager = fileManager;
+        Path = path;
+        Function = function;
+        Class = @class;
     }
 
-    public SyntaxTree Tree { get; }
     public FileManager FileManager { get; }
+    public string Path { get; }
     public FunctionSymbol? Function { get; } = null;
-    public Binder? BaseBinder { get; } = null;
-    public string? ClassName { get; } = null;
-    public bool CheckAccess { get; } = false;
+    public ClassData? Class { get; } = null;
 }

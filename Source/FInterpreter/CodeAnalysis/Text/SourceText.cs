@@ -20,7 +20,7 @@ internal sealed class SourceText
     public char this[int index] => _text[index];
     public int Length => _text.Length;
 
-    public static SourceText From(string text, string path = Constants.root)
+    public static SourceText From(string text, string path)
     {
         return new SourceText(text, path);
     }

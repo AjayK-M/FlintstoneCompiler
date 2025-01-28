@@ -116,20 +116,20 @@ internal sealed class FlintstoneREPL : REPL
 
     private static void Load(string path)
     {
-        var tree = SyntaxTree.Load(path);
+        var tree = SyntaxTree.Load(path, isScript: true);
         Interpret(tree, showTree: false, showProgram: false);
     }
 
     private void Execute(string path)
     {
-        var tree = SyntaxTree.Load(path);
-        Interpret(tree, _showTree, _showProgram, isScript: false);
+        var tree = SyntaxTree.Load(path, isScript: false);
+        Interpret(tree, _showTree, _showProgram);
     }
 
     private static void Interpret(
-        SyntaxTree tree, bool showTree, bool showProgram, bool isScript = true)
+        SyntaxTree tree, bool showTree, bool showProgram)
     {
-        var result = Interpreter.Interpret(tree, isScript);
+        var result = Interpreter.Interpret(tree);
         if (result?.Diagnostics.Any() ?? false)
         {
             Console.Out.WriteDiagnostics(result);
@@ -146,7 +146,7 @@ internal sealed class FlintstoneREPL : REPL
                 Interpreter.EmitProgramTree(Console.Out);
             }
 
-            if (isScript)
+            if (tree.IsScript)
             {
                 SaveSubmission(tree);
             }

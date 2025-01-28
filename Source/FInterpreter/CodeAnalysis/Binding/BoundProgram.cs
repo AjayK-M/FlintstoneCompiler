@@ -1,15 +1,38 @@
 using FInterpreter.CodeAnalysis.Diagnostics;
-using FInterpreter.CodeAnalysis.Scoping;
-using FInterpreter.CodeAnalysis.Syntax;
+using FInterpreter.CodeAnalysis.Files;
 
 namespace FInterpreter.CodeAnalysis.Binding;
 
-internal sealed class BoundProgram(BoundProgram? parent, SyntaxTree tree, Scope scope, BoundRootComponent root,
-    DiagnosticBag diagnostics)
+internal sealed class BoundProgram
 {
-    public BoundProgram? Parent { get; } = parent;
-    public SyntaxTree Tree { get; } = tree;
-    public Scope Scope { get; } = scope;
-    public BoundRootComponent Root { get; } = root;
-    public DiagnosticBag Diagnostics { get; } = diagnostics;
+    private BoundProgram(
+        BoundProgram? parent, BoundScope boundScope, BoundRootComponent root, DiagnosticBag diagnostics)
+    {
+        Parent = parent;
+        BoundScope = boundScope;
+        Root = root;
+        Diagnostics = diagnostics;
+    }
+
+    public BoundProgram? Parent { get; }
+    public BoundScope BoundScope { get; }
+    public BoundRootComponent Root { get; }
+    public DiagnosticBag Diagnostics { get; }
+
+    public static BoundProgram Bind(FileManager fileManager, string path)
+    {
+        var parent = fileManager.IsScript ? fileManager.GetParentProgram() : null;
+        var boundScope = BoundScope.Create(fileManager, path);
+        
+        if (fileManager.GetDiagnostics().Any())
+        {
+            return new BoundProgram(parent, boundScope, new([]), []);
+        }
+
+        var tree = fileManager.GetTree(path);
+        var binder = new Binder(boundScope, new BinderData(fileManager, path));
+        var root = binder.Bind(tree.Root);
+
+        return new BoundProgram(parent, boundScope, root, binder.Diagnostics);
+    }
 }

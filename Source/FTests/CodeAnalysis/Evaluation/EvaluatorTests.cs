@@ -53,11 +53,11 @@ public class EvaluatorTests
 
     private static IEnumerable<Result> RunTests(string file)
     {
-        var tree = SyntaxTree.Load(file);
+        var tree = SyntaxTree.Load(file, isScript: false);
         var interpreter = new Interpreter(tree);
         var result = interpreter.Interpret(isTest: true);
 
-        if (result.TriggerFunction("Run", []) is not ArrayData resultArrayData)
+        if (result.Diagnostics.Any() || result.TriggerFunction("Run", []) is not ArrayData resultArrayData)
         {
             string errorText = $"{result.Diagnostics.First().Location}: {result.Diagnostics.First().Message}";
             yield return (errorText, true, false);

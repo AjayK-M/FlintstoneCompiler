@@ -9,7 +9,6 @@ internal sealed class SyntaxRootComponent(SourceText text, ImmutableArray<Syntax
     public override SyntaxKind Kind => SyntaxKind.RootComponent;
 
     public ImmutableArray<SyntaxComponent> Components { get; } = components;
-    public string Path { get; } = text.Path;
 
     public ImmutableArray<SyntaxPropertyComponent> GetPropertyComponents()
     {

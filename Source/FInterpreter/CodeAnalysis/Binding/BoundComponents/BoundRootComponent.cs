@@ -2,7 +2,7 @@ using System.Collections.Immutable;
 
 namespace FInterpreter.CodeAnalysis.Binding;
 
-internal sealed class BoundRootComponent(ImmutableArray<BoundComponent> components, string path)
+internal sealed class BoundRootComponent(ImmutableArray<BoundComponent> components)
 : BoundComponent
 {
     private BoundBlockStatement? _statement = null;
@@ -14,7 +14,6 @@ internal sealed class BoundRootComponent(ImmutableArray<BoundComponent> componen
     public override BoundNodeKind Kind => BoundNodeKind.RootComponent;
 
     public ImmutableArray<BoundComponent> Components { get; } = components;
-    public string Path { get; } = path;
 
     public BoundBlockStatement Statement
     {

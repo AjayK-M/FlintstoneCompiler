@@ -13,14 +13,12 @@ public sealed class Interpreter
     private static Result? _emitResult = null;
 
     private SyntaxTree _tree;
-    private bool _isScript;
     private FileManager? _fileManager = null;
     private FileManager? _previousFileManager = null;
 
     internal Interpreter(SyntaxTree tree, bool isScript = true)
     {
         _tree = tree;
-        _isScript = isScript;
     }
 
     private FileManager FileManager
@@ -29,7 +27,7 @@ public sealed class Interpreter
         {
             if (_fileManager == null)
             {
-                var fileManager = new FileManager(_isScript ? _previousFileManager : null, _tree);
+                var fileManager = new FileManager(_previousFileManager, _tree);
                 Interlocked.CompareExchange(ref _fileManager, fileManager, null);
             }
 
@@ -37,10 +35,9 @@ public sealed class Interpreter
         }
     }
 
-    private void Next(SyntaxTree tree, bool isScript)
+    private void Next(SyntaxTree tree)
     {
         _tree = tree;
-        _isScript = isScript;
         _fileManager = null;
     }
 
@@ -48,13 +45,13 @@ public sealed class Interpreter
     {
         FileManager.LoadFiles(_tree);
 
-        var path = _tree.Root.Path;
+        var path = FileManager.RootPath;
         var program = FileManager.GetProgram(path);
 
         var diagnostics = FileManager.GetDiagnostics();
         if (diagnostics.Any())
         {
-            return new Result(_lastResult, FileManager, program, null, [.. diagnostics]);
+            return new Result(_lastResult, FileManager, path);
         }
 
         if (!isTest)
@@ -64,23 +61,21 @@ public sealed class Interpreter
         }
 
         FileManager.EvaluateFiles();
-        var evaluator = FileManager.GetEvaluator(path);
-
-        if (_isScript)
+        if (_tree.IsScript)
         {
             _previousFileManager = FileManager;
         }
 
-        return new Result(_lastResult, FileManager, program, evaluator, [.. diagnostics]);
+        return new Result(_lastResult, FileManager, path);
     }
 
-    public static Result Interpret(SyntaxTree tree, bool isScript)
+    public static Result Interpret(SyntaxTree tree)
     {
-        _current ??= new Interpreter(tree, isScript);
-        _current.Next(tree, isScript);
+        _current ??= new Interpreter(tree);
+        _current.Next(tree);
 
         var result = _current.Interpret();
-        _lastResult = isScript ? result : _lastResult;
+        _lastResult = tree.IsScript ? result : _lastResult;
         _emitResult = result;
 
         return result;

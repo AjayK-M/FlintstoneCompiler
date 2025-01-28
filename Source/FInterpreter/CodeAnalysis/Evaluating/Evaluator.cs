@@ -8,22 +8,23 @@ namespace FInterpreter.CodeAnalysis.Evaluating;
 internal sealed class Evaluator
 {
     private Evaluator? _base = null;
+    private readonly EvaluationData _data;
 
-    private Evaluator(Evaluator? parent, FileManager fileManager, BoundRootComponent root, ClassSymbol? @class)
+    private Evaluator(
+        Evaluator? parent, FileManager fileManager, BoundRootComponent root, ClassSymbol? @class)
     {
-        Data = new EvaluationData(parent?.Data, fileManager, root, @class);
+        _data = new EvaluationData(parent?._data, fileManager, root, @class);
     }
 
-    public Evaluator(Evaluator previous)
+    private Evaluator(Evaluator previous)
     {
-        Data = new EvaluationData(previous.Data);
+        _data = new EvaluationData(previous._data);
     }
 
-    public EvaluationData Data { get; }
-
-    public static Evaluator CreateEvaluator(FileManager fileManager, BoundProgram program)
+    public static Evaluator Create(FileManager fileManager, string path)
     {
-        var parent = fileManager.RootPath == program.Root.Path ? fileManager.GetParentEvaluator() : null;
+        var parent = fileManager.IsScript ? fileManager.GetParentEvaluator() : null;
+        var program = fileManager.GetProgram(path);
         return new Evaluator(parent, fileManager, program.Root, @class: null);
     }
 
@@ -34,12 +35,12 @@ internal sealed class Evaluator
 
         // The return value from this evaluate statement call will always be null 
         // as the root statement is a block statement without any expected return value.
-        _ = EvaluateStatement(Data.Root.Statement);
+        _ = EvaluateStatement(_data.Root.Statement);
     }
 
     private void LinkImportVariables()
     {
-        var importComponents = Data.Root.ImportComponents;
+        var importComponents = _data.Root.ImportComponents;
         if (importComponents.Count == 0)
         {
             return;
@@ -49,20 +50,20 @@ internal sealed class Evaluator
         {
             var importVariable = importComponent.Value.ImportVariable;
             var path = importVariable.Path;
-            var evaluator = new Evaluator(Data.FileManager.GetEvaluator(path));
+            var evaluator = new Evaluator(_data.FileManager.GetEvaluator(path));
             evaluator.Evaluate();
 
-            Data.SetGlobalVariable(importVariable.Name, evaluator);
+            _data.SetGlobalVariable(importVariable.Name, evaluator);
         }
     }
 
     private void InitializeProperties()
     {
-        foreach (var propertyComponent in Data.Root.PropertyComponents.Values)
+        foreach (var propertyComponent in _data.Root.PropertyComponents.Values)
         {
             var property = propertyComponent.Property;
             var value = EvaluateExpression(propertyComponent.SourceExpression);
-            Data.SetPropertyVariable(property.Name, value);
+            _data.SetPropertyVariable(property.Name, value);
         }
     }
 
@@ -141,10 +142,10 @@ internal sealed class Evaluator
         switch (statement.Variable.Kind)
         {
             case SymbolKind.GlobalVariable:
-                Data.SetGlobalVariable(statement.Variable.Name, value);
+                _data.SetGlobalVariable(statement.Variable.Name, value);
                 break;
             default:
-                Data.SetLocalVariable(statement.Variable.Name, value);
+                _data.SetLocalVariable(statement.Variable.Name, value);
                 break;
         }
     }
@@ -176,7 +177,7 @@ internal sealed class Evaluator
         }
         else if (value is Evaluator evaluator)
         {
-            if (evaluator.Data._class?.Type != expectedType)
+            if (evaluator._data._class?.Type != expectedType)
             {
                 throw new Exception($"The evaluated value is not of the expected type <{expectedType}>.");
             }
@@ -206,10 +207,10 @@ internal sealed class Evaluator
         GetVariableAndIndices(expression, out VariableSymbol variable, out ImmutableArray<int> indices);
 
         return variable.Kind is SymbolKind.PropertyVariable
-            ? Data.GetPropertyVariable(variable.Name, indices)
+            ? _data.GetPropertyVariable(variable.Name, indices)
             : variable.Kind is SymbolKind.GlobalVariable
-            ? Data.GetGlobalVariable(variable.Name, indices)
-            : Data.GetLocalVariable(variable.Name, indices);
+            ? _data.GetGlobalVariable(variable.Name, indices)
+            : _data.GetLocalVariable(variable.Name, indices);
     }
 
     private object? EvaluateAssignmentExpression(BoundAssignmentExpression expression)
@@ -221,13 +222,13 @@ internal sealed class Evaluator
         switch (variable.Kind)
         {
             case SymbolKind.PropertyVariable:
-                Data.AssignPropertyVariable(variable.Name, indices, value);
+                _data.AssignPropertyVariable(variable.Name, indices, value);
                 break;
             case SymbolKind.GlobalVariable:
-                Data.AssignGlobalVariable(variable.Name, indices, value);
+                _data.AssignGlobalVariable(variable.Name, indices, value);
                 break;
             default:
-                Data.AssignLocalVariable(variable.Name, indices, value);
+                _data.AssignLocalVariable(variable.Name, indices, value);
                 break;
         }
 
@@ -387,13 +388,13 @@ internal sealed class Evaluator
         }
         else
         {
-            var bodyStatement = Data.GetFunctionBody(function.Name, out var evaluator);
+            var bodyStatement = _data.GetFunctionBody(function.Name, out var evaluator);
 
             evaluator ??= this;
 
             var argumentPairs = arguments.Select(static x => new KeyValuePair<string, object?>(x.Item1.Name, x.Item2));
             var locals = new Dictionary<string, object?>(argumentPairs);
-            evaluator.Data.PushToLocalStack(locals);
+            evaluator._data.PushToLocalStack(locals);
 
             var result = evaluator.EvaluateStatement(bodyStatement);
 
@@ -406,7 +407,7 @@ internal sealed class Evaluator
                 result = arrayData.GetValue([.. indices]);
             }
 
-            evaluator.Data.PopFromLocalStack();
+            evaluator._data.PopFromLocalStack();
 
             return result;
         }
@@ -433,13 +434,13 @@ internal sealed class Evaluator
             globals.Add(parameter.Name, value);
         }
 
-        var classProgram = Data.GetClassBody(@class.Name, out var evaluator);
+        var classProgram = _data.GetClassBody(@class.Name, out var evaluator);
         var parent = evaluator ?? this;
-        var classEvaluator = new Evaluator(parent, Data.FileManager, classProgram, @class);
+        var classEvaluator = new Evaluator(parent, _data.FileManager, classProgram, @class);
 
         foreach (var variablePair in globals)
         {
-            classEvaluator.Data.SetGlobalVariable(variablePair.Key, variablePair.Value);
+            classEvaluator._data.SetGlobalVariable(variablePair.Key, variablePair.Value);
         }
 
         classEvaluator.Evaluate();

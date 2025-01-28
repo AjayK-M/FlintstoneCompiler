@@ -2,7 +2,6 @@ using System.Diagnostics.CodeAnalysis;
 using FInterpreter.CodeAnalysis.Files;
 using FInterpreter.CodeAnalysis.Scoping;
 using FInterpreter.CodeAnalysis.Symbols;
-using FInterpreter.CodeAnalysis.Syntax;
 
 namespace FInterpreter.CodeAnalysis.Binding;
 
@@ -46,9 +45,11 @@ internal sealed class BoundScope
 
     public Scope Scope { get; }
 
-    public static BoundScope CreateBoundScope(FileManager fileManager, SyntaxTree tree, Scope scope)
+    public static BoundScope Create(FileManager fileManager, string path)
     {
-        var parent = fileManager.RootPath == tree.Root.Path ? fileManager.GetParentBoundScope() : null;
+        var parent = fileManager.IsScript ? fileManager.GetParentProgram()?.BoundScope : null;
+        var scope = fileManager.GetScope(path);
+
         return new BoundScope(isRoot: true, parent, fileManager, scope);
     }
 
@@ -57,7 +58,7 @@ internal sealed class BoundScope
     {
         if (TryGetImportVariable(name, out importVariable))
         {
-            var boundScope = _fileManager.GetBoundScope(importVariable.Path);
+            var boundScope = _fileManager.GetProgram(importVariable.Path).BoundScope;
             return boundScope.GetScopeSymbol<T>(importVariable.LinkedSymbolName);
         }
 
@@ -105,7 +106,7 @@ internal sealed class BoundScope
         var importVariables = root.Scope.ImportVariables;
         foreach (var current in importVariables)
         {
-            var boundScope = _fileManager.GetBoundScope(current.Path);
+            var boundScope = _fileManager.GetProgram(current.Path).BoundScope;
 
             try
             {

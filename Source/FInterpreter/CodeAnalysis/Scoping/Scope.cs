@@ -45,7 +45,7 @@ internal sealed class Scope
 
         Key = key;
 
-        if (_parent != null && key == Constants.root)
+        if (_parent != null && fileManager.IsScript)
         {
             _parent._children[key] = this;
         }
@@ -83,17 +83,18 @@ internal sealed class Scope
         }
     }
 
-    public static Scope CreateScope(FileManager fileManager, SyntaxRootComponent root)
+    public static Scope CreateScope(FileManager fileManager, string path)
     {
-        var parent = fileManager.RootPath == root.Path ? fileManager.GetParentScope() : null;
-        var canOverride = fileManager.RootPath != Constants.root;
-        var scope = new Scope(parent, Constants.root, fileManager, canOverride);
-        scope.CreateComponentSymbols(root);
+        var parent = fileManager.IsScript ? fileManager.GetParentScope() : null;
+        var root = fileManager.GetTree(path).Root;
+
+        var scope = new Scope(parent, path, fileManager, canOverride: false);
+        scope.CreateComponentSymbols(root, path);
 
         return scope;
     }
 
-    private void CreateComponentSymbols(SyntaxRootComponent root)
+    private void CreateComponentSymbols(SyntaxRootComponent root, string path)
     {
         foreach (SyntaxClassComponent classComponent in root.GetClassComponents())
         {
@@ -110,7 +111,8 @@ internal sealed class Scope
             CreatePropertySymbol(propertyComponent);
         }
 
-        var directory = Path.GetDirectoryName(root.Path) ?? throw new Exception("GetDirectoryName failed.");
+        var directory = Path.GetDirectoryName(path)
+            ?? throw new Exception("GetDirectoryName failed.");
         foreach (SyntaxImportComponent importComponent in root.GetImportComponents())
         {
             CreateImportSymbol(importComponent, directory);
@@ -206,7 +208,7 @@ internal sealed class Scope
         }
     }
 
-    public void CompleteScope(SyntaxRootComponent root)
+    public void CompleteScope(SyntaxRootComponent root, string path)
     {
         if (_completed)
         {
@@ -228,8 +230,8 @@ internal sealed class Scope
                     UpdateFunctionSymbol(functionComponent);
                     break;
                 case SyntaxClassComponent classComponent:
-                    UpdateClassSymbol(classComponent);
-                    break; 
+                    UpdateClassSymbol(classComponent, path);
+                    break;
                 case SyntaxStatementComponent statementComponent:
                     CreateStatementScope(statementComponent.Statement);
                     break;
@@ -349,7 +351,7 @@ internal sealed class Scope
         scope.CreateStatementScope(component.BodyStatement);
     }
 
-    private void UpdateClassSymbol(SyntaxClassComponent component)
+    private void UpdateClassSymbol(SyntaxClassComponent component, string path)
     {
         var identifierToken = component.IdentifierToken;
         var name = !identifierToken.IsMissing ? identifierToken.Text : "";
@@ -379,8 +381,8 @@ internal sealed class Scope
             scope._symbols.Add(parameter.Name, variable);
         }
 
-        scope.CreateComponentSymbols(component.Root);
-        scope.CompleteScope(component.Root);
+        scope.CreateComponentSymbols(component.Root, path);
+        scope.CompleteScope(component.Root, path);
     }
 
     private ImmutableArray<ParameterVariableSymbol> CreateParameterSymbols(

@@ -11,10 +11,10 @@ internal sealed class Parser
     private readonly SyntaxToken[] _tokens;
     private int _position;
 
-    public Parser(SourceText text)
+    public Parser(SourceText text, bool isScript)
     {
         _text = text;
-        _isScript = text.Path.Equals(Constants.root);
+        _isScript = isScript;
 
         var tokens = new List<SyntaxToken>();
         var lexer = new Lexer(text);

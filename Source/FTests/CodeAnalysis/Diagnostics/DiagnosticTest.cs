@@ -1711,7 +1711,7 @@ public class DiagnosticTest
             var path = Path.GetFullPath(filePath);
             File.AppendAllText(path, annotatedText.Text);
 
-            tree = SyntaxTree.Load(path);
+            tree = SyntaxTree.Load(path, isScript: false);
 
             File.Delete(path);
             File.Create(path).Close();

@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 using FInterpreter.CodeAnalysis.Binding;
 using FInterpreter.CodeAnalysis.Diagnostics;
 using FInterpreter.CodeAnalysis.Evaluating;
@@ -13,38 +14,43 @@ internal partial class FileManager
     private readonly FileManager? _parent;
     private readonly Graph _fileGraph;
 
-    private readonly Dictionary<string, FileScope> _fileScopes = [];
-    private readonly Dictionary<string, FileProgram> _filePrograms = [];
-    private readonly Dictionary<string, FileEvaluator> _fileEvaluators = [];
-    private readonly Dictionary<string, DiagnosticBag> _fileDiagnostics = [];
+    private readonly Dictionary<string, SyntaxTree> _trees = [];
+    private readonly Dictionary<string, Scope> _scopes = [];
+    private readonly Dictionary<string, BoundProgram> _programs = [];
+    private readonly Dictionary<string, Evaluator> _evaluators = [];
+    private readonly Dictionary<string, DiagnosticBag> _diagnostics = [];
 
-    public FileManager(FileManager? parent, SyntaxTree tree)
+    public FileManager(FileManager? previous, SyntaxTree tree)
     {
-        _parent = parent;
+        RootPath = tree.Text.Path;
+        IsScript = tree.IsScript;
 
-        RootPath = tree.Root.Path;
+        _parent = IsScript ? previous : null;
         _fileGraph = new Graph(new(RootPath));
     }
 
-    public string RootPath;
+    public string RootPath { get; }
+    public bool IsScript { get; }
 
     public void LoadFiles(SyntaxTree tree)
     {
-        var root = tree.Root;
-        var scope = Scope.CreateScope(this, root);
-        _fileScopes.Add(RootPath, (RootPath, tree, scope));
+        _trees.Add(RootPath, tree);
+
+        var scope = Scope.CreateScope(this, RootPath);
+        _scopes.Add(RootPath, scope);
 
         CreateImportScopes(_fileGraph);
-        foreach (var fileScopePair in _fileScopes)
+        foreach (var scopePair in _scopes)
         {
-            tree = fileScopePair.Value.Tree;
-            scope = fileScopePair.Value.Scope;
+            var path = scopePair.Key;
+            tree = _trees[path];
+            scope = scopePair.Value;
 
-            scope.CompleteScope(tree.Root);
+            scope.CompleteScope(tree.Root, path);
 
-            _fileDiagnostics.Add(fileScopePair.Key, []);
-            _fileDiagnostics[fileScopePair.Key].AddRange(tree.Diagnostics);
-            _fileDiagnostics[fileScopePair.Key].AddRange(scope.Diagnostics);
+            _diagnostics.Add(path, []);
+            _diagnostics[path].AddRange(tree.Diagnostics);
+            _diagnostics[path].AddRange(scope.Diagnostics);
         }
 
         if (_fileGraph.HasLoops(out var loops))
@@ -59,44 +65,48 @@ internal partial class FileManager
                 var importComponent = importComponents.First(x => x.RelativePath.Value as string == file2);
 
                 var location = importComponent.LinkedSymbolToken.Location;
-                _fileDiagnostics[file1].ReportFileLoop(location, loop.Select(x => x.Path));
+                _diagnostics[file1].ReportFileLoop(location, loop.Select(x => x.Path));
             }
         }
 
         CreateFilePrograms();
-        foreach (var fileProgramPair in _filePrograms)
+        foreach (var programPair in _programs)
         {
-            var program = fileProgramPair.Value.Program;
-            _fileDiagnostics[fileProgramPair.Key].AddRange(program.Diagnostics);
+            var program = programPair.Value;
+            _diagnostics[programPair.Key].AddRange(program.Diagnostics);
         }
     }
 
     public void EvaluateFiles()
     {
-        for (int i = 0; i < _filePrograms.Count; i++)
+        for (int i = 0; i < _programs.Count; i++)
         {
             string path = _fileGraph.Order[i];
-            var fileProgram = _filePrograms[path];
-
-            var evaluator = Evaluator.CreateEvaluator(this, fileProgram.Program);
-            _fileEvaluators.Add(path, new FileEvaluator(path, evaluator));
+            var evaluator = Evaluator.Create(this, path);
+            _evaluators.Add(path, evaluator);
         }
 
-        _fileEvaluators[RootPath].Evaluator.Evaluate();
+        _evaluators[RootPath].Evaluate();
     }
 
     private void CreateImportScopes(Graph _fileGraph)
     {
-        var scopeQueue = new Queue<FileScope>();
-        scopeQueue.Enqueue(_fileScopes.First().Value);
+        var scopeQueue = new Queue<(string, Scope)>();
+
+        var path = _scopes.First().Key;
+        var scope = _scopes.First().Value;
+        scopeQueue.Enqueue((path, scope));
+
         while (scopeQueue.Count != 0)
         {
             var current = scopeQueue.Dequeue();
 
-            var key = current.Path;
-            var parentNode = _fileGraph.Nodes[key];
+            path = current.Item1;
+            scope = current.Item2;
 
-            var hoistedSymbols = current.Scope.HoistedSymbols;
+            var parentNode = _fileGraph.Nodes[path];
+
+            var hoistedSymbols = scope.HoistedSymbols;
             var importVariables = hoistedSymbols.Select(x => x.Value)
                 .Where(x => x is ImportVariableSymbol)
                 .Cast<ImportVariableSymbol>();
@@ -107,18 +117,15 @@ internal partial class FileManager
 
             foreach (var importVariable in importVariables)
             {
-                var name = importVariable.Name;
-                key = importVariable.Path;
-
+                path = importVariable.Path;
                 if (TryCreateFileScope(importVariable))
                 {
-                    var fileScope = _fileScopes.Last().Value;
-                    scopeQueue.Enqueue(fileScope);
-
-                    _fileGraph.Nodes.Add(key, new Node(key));
+                    scope = _scopes[path];
+                    scopeQueue.Enqueue((path, scope));
+                    _fileGraph.Nodes.Add(path, new Node(path));
                 }
 
-                if (_fileGraph.Nodes.TryGetValue(key, out var childNode))
+                if (_fileGraph.Nodes.TryGetValue(path, out var childNode))
                 {
                     childNode.Parents.Add(parentNode);
                     parentNode.Children.Add((childNode, importVariable.RelativePath));
@@ -130,7 +137,7 @@ internal partial class FileManager
     private bool TryCreateFileScope(ImportVariableSymbol importVariable)
     {
         var path = importVariable.Path;
-        if (_fileScopes.ContainsKey(path))
+        if (_scopes.ContainsKey(path))
         {
             // The file has already been added to the scope list.
             return false;
@@ -142,45 +149,27 @@ internal partial class FileManager
             return false;
         }
 
-        var tree = SyntaxTree.Load(path);
-        var scope = Scope.CreateScope(this, tree.Root);
+        var tree = SyntaxTree.Load(path, isScript: false);
+        _trees.Add(path, tree);
+        var scope = Scope.CreateScope(this, path);
+        _scopes.Add(path, scope);
 
-        _fileScopes.Add(path, (path, tree, scope));
         return true;
     }
 
     private void CreateFilePrograms()
     {
-        for (int i = 0; i < _fileScopes.Count; i++)
+        for (int i = 0; i < _scopes.Count; i++)
         {
             string path = _fileGraph.Order[i];
-            var fileScope = _fileScopes[path];
-
-            CreateFileProgram(fileScope);
+            var program = BoundProgram.Bind(this, path);
+            _programs.Add(path, program);
         }
-    }
-
-    private void CreateFileProgram(FileScope fileScope)
-    {
-        string path = fileScope.Path;
-        SyntaxTree tree = fileScope.Tree;
-        var scope = fileScope.Scope;
-
-        var boundScope = BoundScope.CreateBoundScope(this, tree, scope);
-        var program = Binder.BindProgram(this, tree, boundScope);
-        var fileProgram = new FileProgram(path, tree, boundScope, program);
-
-        _filePrograms.Add(path, fileProgram);
     }
 
     public Scope? GetParentScope()
     {
         return _parent?.GetScope(_parent.RootPath);
-    }
-
-    public BoundScope? GetParentBoundScope()
-    {
-        return _parent?.GetBoundScope(_parent.RootPath);
     }
 
     public BoundProgram? GetParentProgram()
@@ -195,56 +184,37 @@ internal partial class FileManager
 
     public SyntaxTree GetTree(string path)
     {
-        return _fileScopes.TryGetValue(path, out var fileScope)
-            ? fileScope.Tree
-            : throw new Exception($"Could not get the syntax tree for the file '{path}'.");
+        return _trees.TryGetValue(path, out var tree)
+            ? tree : throw new Exception($"Could not get the syntax tree for the file '{path}'.");
     }
 
     public bool TryGetScope(string path, [NotNullWhen(true)] out Scope? scope)
     {
-        scope = null;
-
-        if (_fileScopes.TryGetValue(path, out var fileScope))
-        {
-            scope = fileScope.Scope;
-            return true;
-        }
-
-        return false;
+        return _scopes.TryGetValue(path, out scope);
     }
 
     public Scope GetScope(string path)
     {
-        return _fileScopes.TryGetValue(path, out var fileScope)
-            ? fileScope.Scope
-            : throw new Exception($"Could not get the scope for the file '{path}'.");
-    }
-
-    public BoundScope GetBoundScope(string path)
-    {
-        return _filePrograms.TryGetValue(path, out var fileProgram)
-            ? fileProgram.BoundScope
-            : throw new Exception($"Could not get the bound scope for the file '{path}'.");
+        return _scopes.TryGetValue(path, out var scope)
+            ? scope : throw new Exception($"Could not get the scope for the file '{path}'.");
     }
 
     public BoundProgram GetProgram(string path)
     {
-        return _filePrograms.TryGetValue(path, out var fileProgram)
-            ? fileProgram.Program
-            : throw new Exception($"Could not get the program for the file '{path}'.");
+        return _programs.TryGetValue(path, out var program)
+            ? program : throw new Exception($"Could not get the program for the file '{path}'.");
     }
 
     public Evaluator GetEvaluator(string path)
     {
-        return _fileEvaluators.TryGetValue(path, out var fileEvaluator)
-            ? fileEvaluator.Evaluator
-            : throw new Exception($"Could not get the evaluator for the file '{path}'.");
+        return _evaluators.TryGetValue(path, out var evaluator)
+            ? evaluator : throw new Exception($"Could not get the evaluator for the file '{path}'.");
     }
 
     public DiagnosticBag GetDiagnostics()
     {
         var diagnostics = new DiagnosticBag();
-        foreach (var diagnostic in _fileDiagnostics)
+        foreach (var diagnostic in _diagnostics)
         {
             diagnostics.AddRange(diagnostic.Value);
         }

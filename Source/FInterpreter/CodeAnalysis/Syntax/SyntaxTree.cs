@@ -5,13 +5,14 @@ namespace FInterpreter.CodeAnalysis.Syntax;
 
 public sealed partial class SyntaxTree
 {
-    private delegate void ParseHandler(SourceText text, out SyntaxTreeData treeData);
+    private delegate void ParseHandler(SourceText text, bool isScript, out SyntaxTreeData treeData);
 
-    private SyntaxTree(SourceText text, ParseHandler handler)
+    private SyntaxTree(SourceText text, bool isScript, ParseHandler handler)
     {
         Text = text;
+        IsScript = isScript;
 
-        handler(Text, out var treeData);
+        handler(Text, IsScript, out var treeData);
 
         Root = treeData.Root;
         Diagnostics = treeData.Diagnostics;
@@ -21,16 +22,18 @@ public sealed partial class SyntaxTree
     internal SyntaxRootComponent Root { get; }
     internal DiagnosticBag Diagnostics { get; }
 
+    public bool IsScript { get; }
+
     internal static IEnumerable<SyntaxToken> ParseTokens(string text)
     {
         var tokens = new List<SyntaxToken>();
 
-        var sourceText = SourceText.From(text);
-        _ = new SyntaxTree(sourceText, ParseToken);
+        var sourceText = SourceText.From(text, path: Constants.root);
+        _ = new SyntaxTree(sourceText, isScript: true, ParseToken);
 
         return tokens;
 
-        void ParseToken(SourceText text, out SyntaxTreeData treeData)
+        void ParseToken(SourceText text, bool IsScript, out SyntaxTreeData treeData)
         {
             var root = new SyntaxRootComponent(text, []);
 
@@ -103,13 +106,13 @@ public sealed partial class SyntaxTree
         return tokens;
     }
 
-    private static SyntaxTree Parse(SourceText sourceText)
+    private static SyntaxTree Parse(SourceText sourceText, bool isScript)
     {
-        return new SyntaxTree(sourceText, Parse);
+        return new SyntaxTree(sourceText, isScript, Parse);
 
-        static void Parse(SourceText text, out SyntaxTreeData treeData)
+        static void Parse(SourceText text, bool isScript, out SyntaxTreeData treeData)
         {
-            var parser = new Parser(text);
+            var parser = new Parser(text, isScript);
             var root = parser.Parse();
 
             var diagnostics = new DiagnosticBag();
@@ -119,18 +122,18 @@ public sealed partial class SyntaxTree
         }
     }
 
-    public static SyntaxTree Load(string path)
+    public static SyntaxTree Load(string path, bool isScript)
     {
         var text = File.ReadAllText(path);
         var sourceText = SourceText.From(text, path);
 
-        return Parse(sourceText);
+        return Parse(sourceText, isScript);
     }
 
     public static SyntaxTree Parse(string text)
     {
-        var sourceText = SourceText.From(text);
-        return Parse(sourceText);
+        var sourceText = SourceText.From(text, path: Constants.root);
+        return Parse(sourceText, isScript: true);
     }
 
     public override string ToString()
