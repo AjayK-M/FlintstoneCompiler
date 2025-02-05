@@ -18,7 +18,7 @@ function String(value: string): string
     return value;
 }
 
-function Run(): object[][]
+function Run(): any[][]
 {
     return
     [

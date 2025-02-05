@@ -11,9 +11,9 @@ export class Line(start: Point, end: Point)
     }
 }
 
-let startPoint = new Point(0, 0);
-let endPoint = new Point(3, 4);
-let line = new Line(startPoint, endPoint);
+let startPoint: Point = new Point(0, 0);
+let endPoint: Point = new Point(3, 4);
+let line: Line = new Line(startPoint, endPoint);
 export function GetLine(): Line
 {
     return line;

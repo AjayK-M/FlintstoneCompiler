@@ -58,7 +58,7 @@ function BitwiseOr(a: int, b: int): int
     return a | b;
 }
 
-function Run(): object[][]
+function Run(): any[][]
 {
     return 
     [    

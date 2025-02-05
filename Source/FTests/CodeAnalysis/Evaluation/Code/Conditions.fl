@@ -16,7 +16,7 @@ function Condition(a: int): int
     return 0;
 }
 
-function Run(): object[][]
+function Run(): any[][]
 {
     return
     [

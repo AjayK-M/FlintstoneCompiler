@@ -8,7 +8,7 @@ internal sealed class BoolTypeSymbol() : TypeSymbol("bool"), IConverter
         {
             return ConversionType.Implicit;
         }
-        else if (type == BuiltInTypes.Object || type == BuiltInTypes.String)
+        else if (type == BuiltInTypes.Any || type == BuiltInTypes.String)
         {
             return ConversionType.Explicit;
         }

@@ -506,7 +506,7 @@ internal sealed class Evaluator
 
     private static dynamic GetType(TypeSymbol typeSymbol)
     {
-        return typeSymbol == BuiltInTypes.Object
+        return typeSymbol == BuiltInTypes.Any
             ? typeof(object)
             : typeSymbol == BuiltInTypes.Bool
             ? typeof(bool)

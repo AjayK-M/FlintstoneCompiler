@@ -90,11 +90,7 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
         var syntaxSourceExpression = syntaxComponent.SourceExpression;
         var sourceExpression = BindExpression(syntaxSourceExpression, isVoidValid: false);
 
-        if (property.Type == BuiltInTypes.Object)
-        {
-            property.Type = sourceExpression.Type;
-        }
-        else if (property.Type != sourceExpression.Type)
+        if (property.Type != sourceExpression.Type)
         {
             sourceExpression = BindConversion(syntaxSourceExpression, sourceExpression, property.Type);
         }
@@ -225,11 +221,7 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
         var variable = _boundScope.GetScopeSymbol<VariableSymbol>(name);
 
         var expression = BindExpression(syntaxStatement.SourceExpression, isVoidValid: false);
-        if (variable.Type == BuiltInTypes.Object)
-        {
-            variable.Type = expression.Type;
-        }
-        else if (expression.Type != variable.Type)
+        if (expression.Type != variable.Type)
         {
             expression = BindConversion(syntaxStatement.SourceExpression, expression, variable.Type);
         }
@@ -558,7 +550,7 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
             typeSet.Add(arrayElement.Type);
         }
 
-        TypeSymbol type = BuiltInTypes.Object.GetArrayType(dimension: 1);
+        TypeSymbol type = BuiltInTypes.Any.GetArrayType(dimension: 1);
         if (typeSet.Count > 0 && typeSet.All(static x => x is ArrayTypeSymbol))
         {
             var arrayTypes = typeSet.Cast<ArrayTypeSymbol>();
@@ -569,13 +561,13 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
             var distinctTypes = arrayTypes.Select(static x => x.Type).Distinct();
             type = dimensions.Count() == 1 && distinctTypes.Count() == 1
                 ? distinctTypes.First()
-                : BuiltInTypes.Object;
+                : BuiltInTypes.Any;
 
             type = type.GetArrayType(dimension + 1);
         }
         else if (typeSet.Count > 0 && typeSet.All(static x => x is not ArrayTypeSymbol))
         {
-            type = typeSet.Count == 1 ? typeSet.First() : BuiltInTypes.Object;
+            type = typeSet.Count == 1 ? typeSet.First() : BuiltInTypes.Any;
             type = type.GetArrayType(dimension: 1);
         }
 

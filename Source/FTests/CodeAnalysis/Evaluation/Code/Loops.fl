@@ -1,6 +1,6 @@
 function CountForLoop(a: int): int
 {
-    let result = 0; 
+    let result: int = 0; 
     for x = 1 to a 
     { 
         result = result + 1;  
@@ -11,7 +11,7 @@ function CountForLoop(a: int): int
 
 function ArithmeticSumForLoop(a: int): int
 {
-    let result = 0; 
+    let result: int = 0; 
     for x = 1 to a 
     { 
         result = result + x;  
@@ -22,8 +22,8 @@ function ArithmeticSumForLoop(a: int): int
 
 function ArithmeticSumWhileLoop(a: int): int
 {
-    let x = 0; 
-    let result = 0; 
+    let x: int = 0; 
+    let result: int = 0; 
     while (x <= a) 
     { 
         result = result + x; 
@@ -35,7 +35,7 @@ function ArithmeticSumWhileLoop(a: int): int
 
 function ArithmeticSumNoFiveForLoop(a: int): int
 {
-    let result = 0; 
+    let result: int = 0; 
     for x = 1 to a 
     {
         if (x == 5)
@@ -49,7 +49,7 @@ function ArithmeticSumNoFiveForLoop(a: int): int
     return result;
 }
 
-function Run(): object[][]
+function Run(): any[][]
 {
     return
     [

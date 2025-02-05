@@ -2,8 +2,8 @@ import Point from ".\\Point.fl";
 
 export class Line(start: Point, end: Point)
 {
-    export Start = start;
-    export End = end;
+    export Start: Point = start;
+    export End: Point = end;
 
     export function Length(): double
     {

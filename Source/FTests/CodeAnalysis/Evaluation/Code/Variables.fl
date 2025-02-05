@@ -55,9 +55,9 @@ function StringArrayDeclaration_2(a: string[][]): string[][]
     return x;
 }
 
-function ConstDeclaration(a: object): object
+function ConstDeclaration(a: any): any
 {
-    const x: object = a;
+    const x: any = a;
     return x;
 }
 
@@ -67,7 +67,7 @@ function PointDeclaration(a: Point): Point
     return x;
 }
 
-function Run(): object[][]
+function Run(): any[][]
 {
     return 
     [   

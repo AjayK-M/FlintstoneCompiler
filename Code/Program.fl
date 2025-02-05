@@ -1,20 +1,21 @@
+import Point from ".\\Point.fl";
 import Polygon from ".\\Polygon.fl";
 
-let polygon = new Polygon();
+let polygon: Polygon = new Polygon();
 
-let startPoint = polygon.GetStartPoint();
-let x = startPoint.X;
-let y = startPoint.Y;
+let startPoint: Point = polygon.GetStartPoint();
+let x: double = startPoint.X;
+let y: double = startPoint.Y;
 
 Print("The start of the polygon is {" + string(x) + ", " + string(y) + "}.");
 
-let previousPoint = polygon.GetPreviousPoint(polygon.GetStartPoint());
+let previousPoint: Point = polygon.GetPreviousPoint(polygon.GetStartPoint());
 x = previousPoint.X;
 y = previousPoint.Y; 
 
 Print("The point previous to the start of the polygon is {" + string(x) + ", " + string(y) + "}.");
 
-let nextPoint = polygon.GetNextPoint(polygon.GetStartPoint());
+let nextPoint: Point = polygon.GetNextPoint(polygon.GetStartPoint());
 x = nextPoint.X;
 y = nextPoint.Y; 
 

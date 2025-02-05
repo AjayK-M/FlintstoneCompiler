@@ -58,7 +58,6 @@ internal sealed class Scope
     public string Key { get; }
     public ImmutableDictionary<string, Symbol> Symbols => _symbols.ToImmutableDictionary();
     public ImmutableDictionary<string, Symbol> HoistedSymbols => _hoistedSymbols.ToImmutableDictionary();
-
     public ImmutableDictionary<string, Scope> Children => _children.ToImmutableDictionary();
 
     public DiagnosticBag Diagnostics
@@ -173,7 +172,7 @@ internal sealed class Scope
 
         if (IsValidSymbolName(name, keywordLocation, nameLocation, _diagnostics.ReportMissingPropertyName))
         {
-            var property = new PropertyVariableSymbol(name, BuiltInTypes.Object);
+            var property = new PropertyVariableSymbol(name, BuiltInTypes.Any);
             _hoistedSymbols.Add(property.Name, property);
         }
     }
@@ -308,7 +307,7 @@ internal sealed class Scope
 
         _symbols.Add(name, symbol);
 
-        var type = GetTypeSymbol(component.TypeSet) ?? BuiltInTypes.Object;
+        var type = GetTypeSymbol(component.TypeSet) ?? BuiltInTypes.Any;
         property.Type = type;
 
         if (component.TypeSet != null && type == BuiltInTypes.Void)
@@ -398,7 +397,7 @@ internal sealed class Scope
             var name = parameterSet.IdentifierToken.Text;
             var identifierLocation = parameterSet.IdentifierToken.Location;
 
-            var type = GetTypeSymbol(parameterSet.TypeSet) ?? BuiltInTypes.Object;
+            var type = GetTypeSymbol(parameterSet.TypeSet) ?? BuiltInTypes.Any;
             if (type == BuiltInTypes.Void)
             {
                 _diagnostics.ReportVoidVariableType(parameterSet.Location, Constants.parameter);
@@ -494,7 +493,7 @@ internal sealed class Scope
         if (IsValidSymbol(name, keywordLocation, nameLocation, _diagnostics.ReportMissingVariableName))
         {
             var readOnly = statement.Keyword.Kind == SyntaxKind.ConstKeyword;
-            var type = GetTypeSymbol(statement.TypeSet) ?? BuiltInTypes.Object;
+            var type = GetTypeSymbol(statement.TypeSet) ?? BuiltInTypes.Any;
 
             if (statement.TypeSet != null && type == BuiltInTypes.Void)
             {
@@ -531,14 +530,16 @@ internal sealed class Scope
                     }
 
                     var symbols = scope.HoistedSymbols;
-                    if (!symbols.TryGetValue(importVariable.LinkedSymbolName, out var linkedSymbol)
-                        || linkedSymbol is not ITypeableSymbol typedSymbol)
+                    if (!symbols.TryGetValue(importVariable.LinkedSymbolName, out var linkedSymbol))
                     {
                         // The diagnostic will be reported while creating import symbol.
                         return null;
                     }
 
-                    type = typedSymbol.Type;
+                    if (linkedSymbol is ClassSymbol linkedClass)
+                    {
+                        type = linkedClass.Type;
+                    }
                 }
             }
 

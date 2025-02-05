@@ -38,7 +38,7 @@ public class DiagnosticTest
     [Fact]
     internal void Lexer_ReadNumber_InvalidNumber()
     {
-        var text = "let a = ‹10.›‹;›";
+        var text = "let a: double = ‹10.›‹;›";
 
         var diagnostics = @$"
             The value '10.' is not a valid <double>.
@@ -88,12 +88,12 @@ public class DiagnosticTest
     internal void Binder_VariableDeclaration_MissingName()
     {
         var text = @"
-            ‹let› ‹=› 10;
+            ‹let› ‹:› int = 10;
         ";
 
         var diagnostics = $@"
             Variable name cannot be empty.
-            Unexpected token <EqualsToken>. Expected <IdentifierToken>.
+            Unexpected token <ColonToken>. Expected <IdentifierToken>.
         ";
 
         AssertDiagnostics(text, diagnostics);
@@ -103,7 +103,7 @@ public class DiagnosticTest
     internal void Binder_VariableDeclaration_InvalidName1()
     {
         var text = @"
-            let ‹int› = 10;
+            let ‹int›: int = 10;
         ";
 
         var diagnostics = $@"
@@ -117,7 +117,7 @@ public class DiagnosticTest
     internal void Binder_VariableDeclaration_InvalidName2()
     {
         var text = @"
-            let ‹Print› = 10;
+            let ‹Print›: int = 10;
         ";
 
         var diagnostics = $@"
@@ -131,12 +131,12 @@ public class DiagnosticTest
     internal void Binder_VariableDeclaration_AlreadyDeclared()
     {
         var text = @"
-            let x = 10;
-            let y = 100;
+            let x: int = 10;
+            let y: int = 100;
             {
-                let ‹x› = 10;
+                let ‹x›: int = 10;
             }
-            let ‹x› = 5;
+            let ‹x›: int = 5;
         ";
 
         var diagnostics = @"
@@ -151,7 +151,7 @@ public class DiagnosticTest
     internal void Binder_VariableDeclaration_VoidType()
     {
         var text = @"
-            let a : ‹void› = 10;
+            let a: ‹void› = 10;
         ";
 
         var diagnostics = $@"
@@ -165,7 +165,7 @@ public class DiagnosticTest
     internal void Binder_VariableDeclaration_VoidReturnType()
     {
         var text = @"
-            let a = ‹Print(""21"")›;
+            let a: int = ‹Print(""21"")›;
         ";
 
         var diagnostics = @$"
@@ -225,7 +225,7 @@ public class DiagnosticTest
     internal void Binder_NameExpression_UndefinedVariable1()
     {
         var text = @"
-            let x = 10;
+            let x: int = 10;
             {
                 x = 10;
                 x * ‹z›;
@@ -243,7 +243,7 @@ public class DiagnosticTest
     internal void Binder_NameExpression_UndefinedVariable2()
     {
         var text = @"
-            let x = 10;
+            let x: int = 10;
             {
                 x = 10;
                 ‹y› = x * 2;
@@ -295,7 +295,7 @@ public class DiagnosticTest
     internal void Binder_AssignmentExpression_CannotAssign()
     {
         var text = @"
-            const x = 10;
+            const x: int = 10;
             x ‹=› 12;
         ";
 
@@ -310,7 +310,7 @@ public class DiagnosticTest
     internal void Binder_AssignmentExpression_CannotConvert()
     {
         var text = @"
-            let x = 10;
+            let x: int = 10;
             x = ‹""Flintstone""›;
         ";
 
@@ -325,7 +325,7 @@ public class DiagnosticTest
     internal void Binder_AssignmentExpression_CannotConvertTypeImplicitly()
     {
         var text = @"
-            let a = 20;
+            let a: int = 20;
             a = ‹""10""›;
         ";
 
@@ -372,10 +372,10 @@ public class DiagnosticTest
     internal void Binder_IfStatement_IncorrectConditionType1()
     {
         var text = @"
-            let a = 10;
+            let a: int = 10;
             if (‹""Flintstone""›)
             {
-                a;
+                a = 20;
             }
         ";
 
@@ -390,14 +390,14 @@ public class DiagnosticTest
     internal void Binder_IfStatement_IncorrectConditionType2()
     {
         var text = @"
-            let a = 10;
+            let a: int = 10;
             if (false)
             {
-                a;
+                a = 20;
             }
             else if (‹""Flintstone""›)
             {
-                a;
+                a = 30;
             }
         ";
 
@@ -412,10 +412,10 @@ public class DiagnosticTest
     internal void Binder_WhileStatement_IncorrectConditionType()
     {
         var text = @"
-            let a = 10;
+            let a: int = 10;
             while (‹""Flintstone""›)
             {
-                a;
+                a = 20;
             }
         ";
 
@@ -430,11 +430,11 @@ public class DiagnosticTest
     internal void Binder_ForStatement_IncorrectRangeType()
     {
         var text = @"
-            let a = 10;
-            let b = ""Flintstone"";
+            let a: int = 10;
+            let b: string = ""Flintstone"";
             for x = 1 to ‹b›
             {
-                a;
+                a = 20;
             }
         ";
 
@@ -449,9 +449,9 @@ public class DiagnosticTest
     internal void Binder_IfStatement_IncorrectStatementStart1()
     {
         var text = @"
-            let a = 10;
+            let a: int = 10;
             ‹if› (true)
-                a;
+                a = 20;
         ";
 
         var diagnostics = @$"
@@ -465,13 +465,13 @@ public class DiagnosticTest
     internal void Binder_IfStatement_IncorrectStatementStart2()
     {
         var text = @"
-            let a = 10;
+            let a: int = 10;
             if (false)
             {
-                a;
+                a = 20;
             }
             ‹else if› (true)
-                a;
+                a = 30;
         ";
 
         var diagnostics = @$"
@@ -485,13 +485,13 @@ public class DiagnosticTest
     internal void Binder_IfStatement_IncorrectStatementStart3()
     {
         var text = @"
-            let a = 10;
+            let a: int = 10;
             if (true)
             {
-                a;
+                a = 20;
             }
             ‹else›
-                a;
+                a = 30;
         ";
 
         var diagnostics = @$"
@@ -505,9 +505,9 @@ public class DiagnosticTest
     internal void Binder_WhileStatement_IncorrectStatementStart()
     {
         var text = @"
-            let a = 10;
+            let a: int = 10;
             ‹while› (true)
-                a;
+                a = 20;
         ";
 
         var diagnostics = @$"
@@ -521,9 +521,9 @@ public class DiagnosticTest
     internal void Binder_ForStatement_IncorrectStatementStart()
     {
         var text = @"
-            let a = 10;
+            let a: int = 10;
             ‹for› x = 1 to 10
-                a;
+                a = 20;
         ";
 
         var diagnostics = @$"
@@ -537,10 +537,10 @@ public class DiagnosticTest
     internal void Binder_ForStatement_MissingName()
     {
         var text = @"
-            let a = 10;
+            let a: int = 10;
             ‹for› ‹=› 1 to 10
             {
-                a;
+                a = 20;
             }
         ";
 
@@ -586,8 +586,8 @@ public class DiagnosticTest
     internal void Binder_Array_CannotApplyingIndexing1()
     {
         var text = @"
-            let a = 2;
-            let b = a‹[0]›[1][2];
+            let a: int = 2;
+            let b: int = a‹[0]›[1][2];
         ";
 
         var diagnostics = @$"
@@ -602,7 +602,7 @@ public class DiagnosticTest
     {
         var text = @"
             let a: int[][] = [[1, 2], [2, 3]];
-            let b = a[0][1]‹[2]›;
+            let b: int = a[0][1]‹[2]›;
         ";
 
         var diagnostics = @$"
@@ -618,8 +618,8 @@ public class DiagnosticTest
         var text = @"
             let a: int[][] = [[1, 2], [2, 3]];
 
-            let index = ""1"";
-            let b = a[0][‹index›];
+            let index: string = ""1"";
+            let b: int = a[0][‹index›];
         ";
 
         var diagnostics = @$"
@@ -636,8 +636,6 @@ public class DiagnosticTest
     {
         var text = @"
             ‹import› ‹from› "".\\..\\Support\\Line.fl"";
-
-            let a = 10;
         ";
 
         var diagnostics = @$"
@@ -654,8 +652,6 @@ public class DiagnosticTest
     {
         var text = @"
             import Point from "".\\..\\Support\\Point.fl"" ‹as›‹;›
-
-            let a = 10;
         ";
 
         var diagnostics = @$"
@@ -671,8 +667,6 @@ public class DiagnosticTest
     {
         var text = @"
             import Test ‹from›‹;›
-
-            let a = 10;
         ";
 
         var diagnostics = @$"
@@ -688,8 +682,6 @@ public class DiagnosticTest
     {
         var text = @"
             import Test from ‹""FileNotFound.fl""›;
-
-            let a = 10;
         ";
 
         var diagnostics = @$"
@@ -704,8 +696,6 @@ public class DiagnosticTest
     {
         var text = @"
             import ‹SetSupport› from "".\\..\\Support\\Support.fl"";
-
-            let a = 10;
         ";
 
         var diagnostics = @$"
@@ -721,7 +711,7 @@ public class DiagnosticTest
         var text = @"
             import ‹LoopTester› from "".\\..\\Support\\LoopTester.fl"";
 
-            export Tester = 10;
+            export Tester: int = 10;
         ";
 
         var diagnostics = "The imports in the following files are creating a loop: \nD:\\Programming\\FlintstoneCompiler\\Source\\FTests\\CodeAnalysis\\Diagnostics\\Code\\Tester.fl\nD:\\Programming\\FlintstoneCompiler\\Source\\FTests\\CodeAnalysis\\Diagnostics\\Support\\LoopTester.fl";
@@ -735,12 +725,12 @@ public class DiagnosticTest
     internal void Binder_PropertyDeclaration_MissingName()
     {
         var text = @"
-            ‹export› ‹=› 10;
+            ‹export› ‹:› int = 10;
         ";
 
         var diagnostics = @$"
             Property name cannot be empty.
-            Unexpected token <EqualsToken>. Expected <IdentifierToken>.
+            Unexpected token <ColonToken>. Expected <IdentifierToken>.
         ";
 
         AssertDiagnostics(text, diagnostics);
@@ -750,7 +740,7 @@ public class DiagnosticTest
     internal void Binder_PropertyDeclaration_InvalidName()
     {
         var text = @"
-            export ‹int› = 10;
+            export ‹int›: int = 10;
         ";
 
         var diagnostics = @$"
@@ -764,9 +754,9 @@ public class DiagnosticTest
     internal void Binder_PropertyDeclaration_AlreadyDeclared()
     {
         var text = @"
-            export X = 10;
-            export Y = 20;
-            export ‹X› = 30;
+            export X: int = 10;
+            export Y: int = 20;
+            export ‹X›: int = 30;
         ";
 
         var diagnostics = @$"
@@ -794,7 +784,7 @@ public class DiagnosticTest
     internal void Binder_PropertyDeclaration_VoidReturnType()
     {
         var text = @"
-            export X = ‹Print(""21"")›;
+            export X: int = ‹Print(""21"")›;
           ";
 
         var diagnostics = @$"
@@ -1345,7 +1335,7 @@ public class DiagnosticTest
     {
         var text = @"
             class ‹Point›(a: int, b: int)
-                let A = a;
+                let A: int = a;
         ";
 
         var diagnostics = @$"
@@ -1361,7 +1351,7 @@ public class DiagnosticTest
         var text = @"
             class ‹Point›(a: int, b: int)
             {
-                let A = a;
+                let A: int = a;
         ";
 
         var diagnostics = @$"
@@ -1407,7 +1397,7 @@ public class DiagnosticTest
     {
         var text = @"
             class Point(a: int, b: int) {}
-            let point = new Point(‹x›, 2);
+            let point: Point = new Point(‹x›, 2);
         ";
 
         var diagnostics = @$"
@@ -1422,7 +1412,7 @@ public class DiagnosticTest
     {
         var text = @"
             class Point(a: int, b: int) {}
-            let point = new Point(1‹)›;
+            let point: Point = new Point(1‹)›;
         ";
 
         var diagnostics = @$"
@@ -1437,7 +1427,7 @@ public class DiagnosticTest
     {
         var text = @"
             class Point(a: int, b: int) {}
-            let point = new Point(1, 2, ‹3, 4›);
+            let point: Point = new Point(1, 2, ‹3, 4›);
         ";
 
         var diagnostics = @$"
@@ -1452,7 +1442,7 @@ public class DiagnosticTest
     {
         var text = @"
             class Point(a: int, b: int) {}
-            let point = new Point(1, ‹""2""›);
+            let point: Point = new Point(1, ‹""2""›);
         ";
 
         var diagnostics = @$"
@@ -1470,8 +1460,8 @@ public class DiagnosticTest
         var text = @"
             class Point(x: int, y: int) 
             {
-                export X = x;
-                export Y = y;
+                export X: int = x;
+                export Y: int = y;
 
                 export function Distance(other: Point): double
                 {
@@ -1479,7 +1469,7 @@ public class DiagnosticTest
                 }
             }
 
-            let point = new ‹Point›.X(2, 2);
+            let point: Point = new ‹Point›.X(2, 2);
         ";
 
         var diagnostics = @$"
@@ -1495,8 +1485,8 @@ public class DiagnosticTest
         var text = @"
             class Point(x: int, y: int) 
             {
-                export X = x;
-                export Y = y;
+                export X: int = x;
+                export Y: int = y;
 
                 export function Distance(other: Point): double
                 {
@@ -1504,7 +1494,7 @@ public class DiagnosticTest
                 }
             }
 
-            let point = new Point(2, 2);
+            let point: Point = new Point(2, 2);
             Print(point.‹A›);
         ";
 
@@ -1521,8 +1511,8 @@ public class DiagnosticTest
         var text = @"
             class Point(x: int, y: int) 
             {
-                export X = x;
-                export Y = y;
+                export X: int = x;
+                export Y: int = y;
 
                 export function Distance(other: Point): double
                 {
@@ -1530,7 +1520,7 @@ public class DiagnosticTest
                 }
             }
 
-            let point = new Point(2, 2);
+            let point: Point = new Point(2, 2);
             Print(point.‹X›());
         ";
 
@@ -1547,8 +1537,8 @@ public class DiagnosticTest
         var text = @"
             class Point(x: int, y: int) 
             {
-                export X = x;
-                export Y = y;
+                export X: int = x;
+                export Y: int = y;
 
                 export function Distance(other: Point): double
                 {
@@ -1556,8 +1546,8 @@ public class DiagnosticTest
                 }
             }
 
-            let pointA = new Point(0, 0);
-            let pointB = new pointA.‹X›(2, 2);
+            let pointA: Point = new Point(0, 0);
+            let pointB: Point = new pointA.‹X›(2, 2);
         ";
 
         var diagnostics = @$"
@@ -1573,8 +1563,8 @@ public class DiagnosticTest
         var text = @"
             class Point(x: int, y: int) 
             {
-                export X = x;
-                export Y = y;
+                export X: int = x;
+                export Y: int = y;
 
                 export function Distance(other: Point): double
                 {
@@ -1582,7 +1572,7 @@ public class DiagnosticTest
                 }
             }
 
-            let point = new Point(2, 2);
+            let point: Point = new Point(2, 2);
             Print(point.‹false›.X);
         ";
 
@@ -1599,8 +1589,8 @@ public class DiagnosticTest
         var text = @"
             class Point(x: int, y: int) 
             {
-                export X = x;
-                export Y = y;
+                export X: int = x;
+                export Y: int = y;
 
                 export function Distance(other: Point): double
                 {
@@ -1608,7 +1598,7 @@ public class DiagnosticTest
                 }
             }
 
-            let point = new Point(2, 2);
+            let point: Point = new Point(2, 2);
             Print(point.‹""Y""›.X);
         ";
 
@@ -1625,8 +1615,8 @@ public class DiagnosticTest
         var text = @"
             class Point(x: int, y: int) 
             {
-                export X = x;
-                export Y = y;
+                export X: int = x;
+                export Y: int = y;
 
                 export function Distance(other: Point): double
                 {
@@ -1634,7 +1624,7 @@ public class DiagnosticTest
                 }
             }
 
-            let point = new Point(2, 2);
+            let point: Point = new Point(2, 2);
             Print(point.‹10.2›.X);
         ";
 
@@ -1651,8 +1641,8 @@ public class DiagnosticTest
         var text = @"
             class Point(x: int, y: int) 
             {
-                export X = x;
-                export Y = y;
+                export X: int = x;
+                export Y: int = y;
 
                 export function Distance(other: Point): double
                 {
@@ -1660,7 +1650,7 @@ public class DiagnosticTest
                 }
             }
 
-            let point = new Point(2, 2);
+            let point: Point = new Point(2, 2);
             Print(point.‹x›);
         ";
 
@@ -1679,9 +1669,9 @@ public class DiagnosticTest
             class Test2(x: Test1) { function GetTest1(): Test1 { return x; } }
             class Test3(x: Test2) { export function GetTest2(): Test2 { return x; } }
 
-            let test1 = new Test1(10);
-            let test2 = new Test2(test1);
-            let test3 = new Test3(test2);
+            let test1: Test1 = new Test1(10);
+            let test2: Test2 = new Test2(test1);
+            let test3: Test3 = new Test3(test2);
             
             Print(test3.GetTest2().‹GetTest1›().X);
         ";

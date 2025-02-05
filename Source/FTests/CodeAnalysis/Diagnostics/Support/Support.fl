@@ -1,9 +1,9 @@
 export class Support(x: int)
 {
-    export X = x;
+    export X: int = x;
 }
 
-let support = new Support(3);
+let support: Support = new Support(3);
 export function GetSupport(): Support
 {
     return support;

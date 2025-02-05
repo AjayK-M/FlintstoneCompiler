@@ -4,19 +4,19 @@ import Line from ".\\..\\Support\\Line.fl";
 let startPoint: Point = new Point(0, 0);
 let endPoint: Point = new Point(3, 4);
 
-let line = new Line(startPoint, endPoint);
+let line: Line = new Line(startPoint, endPoint);
 
 let point: Point = new Point(4, 4);
-let startDistance = line.Start.Distance(point);
-let endDistance = point.Distance(line.End);
+let startDistance: double = line.Start.Distance(point);
+let endDistance: double = point.Distance(line.End);
 
-let distance = startDistance;
+let distance: double = startDistance;
 if (endDistance < startDistance)
 {
     distance = endDistance;
 }
 
-function Run(): object[][] 
+function Run(): any[][] 
 {
     return [
         ["Import: Line Start X", 0.0, startPoint.X],

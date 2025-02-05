@@ -48,7 +48,7 @@ function GreaterThanOrEqualTo(a: double, b: double): bool
     return a >= b;
 }
 
-function Run(): object[][]
+function Run(): any[][]
 {
     return 
     [    

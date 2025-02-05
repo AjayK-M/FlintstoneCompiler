@@ -17,7 +17,7 @@ internal class TypeSymbol(string name) : Symbol(name)
             ? BuiltInTypes.Double
             : type == typeof(string) 
             ? BuiltInTypes.String 
-            : BuiltInTypes.Object;
+            : BuiltInTypes.Any;
     }
 
     public virtual ArrayTypeSymbol GetArrayType(int dimension)

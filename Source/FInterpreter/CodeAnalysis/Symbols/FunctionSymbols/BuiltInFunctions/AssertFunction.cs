@@ -6,8 +6,8 @@ internal class AssertFunction : FunctionSymbol, IBuiltInFunction
 {
     private static readonly ImmutableArray<ParameterVariableSymbol> _parameters =
     [
-        new ParameterVariableSymbol("expected", BuiltInTypes.Object),
-        new ParameterVariableSymbol("actual", BuiltInTypes.Object)
+        new ParameterVariableSymbol("expected", BuiltInTypes.Any),
+        new ParameterVariableSymbol("actual", BuiltInTypes.Any)
     ];
 
     public AssertFunction() : base("Assert", exported: true, _parameters, BuiltInTypes.Void) { }

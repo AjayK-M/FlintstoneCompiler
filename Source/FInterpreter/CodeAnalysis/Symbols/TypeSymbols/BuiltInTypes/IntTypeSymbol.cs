@@ -9,7 +9,7 @@ internal sealed class IntTypeSymbol() : TypeSymbol("int"), IConverter
             return ConversionType.Implicit;
         }
         else if (type == BuiltInTypes.Double
-                 || type == BuiltInTypes.Object
+                 || type == BuiltInTypes.Any
                  || type == BuiltInTypes.String)
         {
             return ConversionType.Explicit;

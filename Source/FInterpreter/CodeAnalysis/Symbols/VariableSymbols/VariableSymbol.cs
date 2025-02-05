@@ -13,7 +13,7 @@ internal abstract class VariableSymbol(string name, bool readOnly, TypeSymbol ty
 
         set
         {
-            if (_type == BuiltInTypes.Object)
+            if (_type == BuiltInTypes.Any)
             {
                 _type = value;
             }
