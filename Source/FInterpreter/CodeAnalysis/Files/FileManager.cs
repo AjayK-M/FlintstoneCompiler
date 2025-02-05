@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using System.Runtime.CompilerServices;
 using FInterpreter.CodeAnalysis.Binding;
 using FInterpreter.CodeAnalysis.Diagnostics;
 using FInterpreter.CodeAnalysis.Evaluating;
@@ -137,7 +136,7 @@ internal partial class FileManager
     private bool TryCreateFileScope(ImportVariableSymbol importVariable)
     {
         var path = importVariable.Path;
-        if (_scopes.ContainsKey(path))
+        if (TryGetScope(path, out _))
         {
             // The file has already been added to the scope list.
             return false;
@@ -149,7 +148,7 @@ internal partial class FileManager
             return false;
         }
 
-        var tree = SyntaxTree.Load(path, isScript: false);
+        var tree = SyntaxTree.Execute(path);
         _trees.Add(path, tree);
         var scope = Scope.CreateScope(this, path);
         _scopes.Add(path, scope);
@@ -184,31 +183,74 @@ internal partial class FileManager
 
     public SyntaxTree GetTree(string path)
     {
-        return _trees.TryGetValue(path, out var tree)
-            ? tree : throw new Exception($"Could not get the syntax tree for the file '{path}'.");
+        var current = this;
+        while (current != null)
+        {
+            if (current._trees.TryGetValue(path, out var tree))
+            {
+                return tree;
+            }
+
+            current = current._parent;
+        }
+
+        throw new Exception($"Could not get the syntax tree for the file '{path}'.");
     }
 
     public bool TryGetScope(string path, [NotNullWhen(true)] out Scope? scope)
     {
-        return _scopes.TryGetValue(path, out scope);
+        scope = null;
+
+        var current = this;
+        while (current != null)
+        {
+            if (current._scopes.TryGetValue(path, out scope))
+            {
+                return true;
+            }
+
+            current = current._parent;
+        }
+
+        return false;
     }
 
     public Scope GetScope(string path)
     {
-        return _scopes.TryGetValue(path, out var scope)
-            ? scope : throw new Exception($"Could not get the scope for the file '{path}'.");
+        return TryGetScope(path, out var scope) ? 
+            scope : throw new Exception($"Could not get the scope for the file '{path}'.");
     }
 
     public BoundProgram GetProgram(string path)
     {
-        return _programs.TryGetValue(path, out var program)
-            ? program : throw new Exception($"Could not get the program for the file '{path}'.");
+        var current = this;
+        while (current != null)
+        {
+            if (current._programs.TryGetValue(path, out var program))
+            {
+                return program;
+            }
+
+            current = current._parent;
+        }
+
+        throw new Exception($"Could not get the program for the file '{path}'.");
     }
 
     public Evaluator GetEvaluator(string path)
     {
-        return _evaluators.TryGetValue(path, out var evaluator)
-            ? evaluator : throw new Exception($"Could not get the evaluator for the file '{path}'.");
+        var current = this;
+        while (current != null)
+        {
+            if (current._evaluators.TryGetValue(path, out var evaluator))
+            {
+                return evaluator;
+            }
+
+            current = current._parent;
+        }
+        
+        throw new Exception($"Could not get the evaluator for the file '{path}'.");
     }
 
     public DiagnosticBag GetDiagnostics()

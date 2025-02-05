@@ -86,7 +86,7 @@ public static class TextWriterExtensions
             foreach (var diagnostic in diagnosticGroup)
             {
                 var path = diagnostic.Location.Path;
-                var fileName = result.FileManager.IsScript ? "" : Path.GetFileName(path);
+                var fileName = result.FileManager.RootPath == Constants.root ? "" : Path.GetFileName(path);
                 var startLine = diagnostic.Location.StartLine + 1;
                 var startCharacter = diagnostic.Location.StartCharacter + 1;
                 var endLine = diagnostic.Location.EndLine + 1;

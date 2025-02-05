@@ -5,14 +5,14 @@ namespace FInterpreter.CodeAnalysis.Syntax;
 
 public sealed partial class SyntaxTree
 {
-    private delegate void ParseHandler(SourceText text, bool isScript, out SyntaxTreeData treeData);
+    private delegate void ParseHandler(SourceText text, out SyntaxTreeData treeData);
 
     private SyntaxTree(SourceText text, bool isScript, ParseHandler handler)
     {
         Text = text;
         IsScript = isScript;
 
-        handler(Text, IsScript, out var treeData);
+        handler(Text, out var treeData);
 
         Root = treeData.Root;
         Diagnostics = treeData.Diagnostics;
@@ -33,7 +33,7 @@ public sealed partial class SyntaxTree
 
         return tokens;
 
-        void ParseToken(SourceText text, bool IsScript, out SyntaxTreeData treeData)
+        void ParseToken(SourceText text, out SyntaxTreeData treeData)
         {
             var root = new SyntaxRootComponent(text, []);
 
@@ -110,9 +110,9 @@ public sealed partial class SyntaxTree
     {
         return new SyntaxTree(sourceText, isScript, Parse);
 
-        static void Parse(SourceText text, bool isScript, out SyntaxTreeData treeData)
+        static void Parse(SourceText text, out SyntaxTreeData treeData)
         {
-            var parser = new Parser(text, isScript);
+            var parser = new Parser(text);
             var root = parser.Parse();
 
             var diagnostics = new DiagnosticBag();
@@ -122,18 +122,18 @@ public sealed partial class SyntaxTree
         }
     }
 
-    public static SyntaxTree Load(string path, bool isScript)
-    {
-        var text = File.ReadAllText(path);
-        var sourceText = SourceText.From(text, path);
-
-        return Parse(sourceText, isScript);
-    }
-
     public static SyntaxTree Parse(string text)
     {
         var sourceText = SourceText.From(text, path: Constants.root);
         return Parse(sourceText, isScript: true);
+    }
+
+    public static SyntaxTree Execute(string path)
+    {
+        var text = File.ReadAllText(path);
+        var sourceText = SourceText.From(text, path);
+
+        return Parse(sourceText, isScript: false);
     }
 
     public override string ToString()

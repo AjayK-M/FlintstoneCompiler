@@ -16,7 +16,7 @@ public sealed class Interpreter
     private FileManager? _fileManager = null;
     private FileManager? _previousFileManager = null;
 
-    internal Interpreter(SyntaxTree tree, bool isScript = true)
+    internal Interpreter(SyntaxTree tree)
     {
         _tree = tree;
     }
@@ -75,8 +75,12 @@ public sealed class Interpreter
         _current.Next(tree);
 
         var result = _current.Interpret();
-        _lastResult = tree.IsScript ? result : _lastResult;
-        _emitResult = result;
+
+        if (!result.Diagnostics.Any())
+        {
+            _lastResult = tree.IsScript ? result : _lastResult;
+            _emitResult = result;
+        }
 
         return result;
     }
@@ -84,10 +88,12 @@ public sealed class Interpreter
     public static void Reset()
     {
         _current = null;
+        _lastResult = null;
+        _emitResult = null;
     }
 
     public static IEnumerable<Symbol> ListSymbols()
-    {        
+    {
         var symbols = new List<Symbol>();
         var result = _lastResult;
         while (result != null)

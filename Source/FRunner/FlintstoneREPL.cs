@@ -77,7 +77,7 @@ internal sealed class FlintstoneREPL : REPL
             Console.ResetColor();
             return;
         }
-        Execute(fullPath);
+        ExecuteFile(fullPath);
     }
 
     [MetaCommand("ls", "Lists all the symbols in scope")]
@@ -114,15 +114,17 @@ internal sealed class FlintstoneREPL : REPL
         Interpret(tree, _showTree, _showProgram);
     }
 
-    private static void Load(string path)
+    private static void ParseFile(string path)
     {
-        var tree = SyntaxTree.Load(path, isScript: true);
+        var text = File.ReadAllText(path);
+
+        var tree = SyntaxTree.Parse(text);
         Interpret(tree, showTree: false, showProgram: false);
     }
 
-    private void Execute(string path)
+    private void ExecuteFile(string path)
     {
-        var tree = SyntaxTree.Load(path, isScript: false);
+        var tree = SyntaxTree.Execute(path);
         Interpret(tree, _showTree, _showProgram);
     }
 
@@ -185,7 +187,7 @@ internal sealed class FlintstoneREPL : REPL
         if (Directory.Exists(submissionsFolder))
         {
             var files = Directory.GetFiles(submissionsFolder);
-            files.ForEach(Load);
+            files.ForEach(ParseFile);
 
             count = files.Length;
         }

@@ -45,7 +45,7 @@ internal sealed class Scope
 
         Key = key;
 
-        if (_parent != null && fileManager.IsScript)
+        if (_parent != null)
         {
             _parent._children[key] = this;
         }
@@ -85,7 +85,8 @@ internal sealed class Scope
 
     public static Scope CreateScope(FileManager fileManager, string path)
     {
-        var parent = fileManager.IsScript ? fileManager.GetParentScope() : null;
+        var parent = fileManager.IsScript && path == fileManager.RootPath
+            ? fileManager.GetParentScope() : null;
         var root = fileManager.GetTree(path).Root;
 
         var scope = new Scope(parent, path, fileManager, canOverride: false);

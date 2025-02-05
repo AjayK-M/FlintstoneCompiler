@@ -442,7 +442,7 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
         }
 
         var name = syntaxExpression.IdentifierToken.Text;
-        var variable = _boundScope.GetDeclaredVariable<VariableSymbol>(name);
+        var variable = _boundScope.GetDeclaredVariable(name);
         variable ??= _boundScope.TryGetScopeSymbol<PropertyVariableSymbol>(name);
         if (variable == null)
         {
@@ -721,7 +721,7 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
             var classScope = binder._boundScope.FindClassScope(className, out var checkMemberAccess,
                 out var importVariable);
 
-            var path = importVariable?.Path ?? _data.Path;
+            var path = importVariable?.Path ?? binder._data.Path;
             checkAccess = checkAccess || checkMemberAccess;
             var classData = (baseBinder, className, checkAccess);
             var data = new BinderData(_data.FileManager, path, _data.Function, classData);

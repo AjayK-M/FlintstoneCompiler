@@ -21,7 +21,8 @@ internal sealed class BoundProgram
 
     public static BoundProgram Bind(FileManager fileManager, string path)
     {
-        var parent = fileManager.IsScript ? fileManager.GetParentProgram() : null;
+        var parent = fileManager.IsScript && path == fileManager.RootPath 
+            ? fileManager.GetParentProgram() : null;
         var boundScope = BoundScope.Create(fileManager, path);
         
         if (fileManager.GetDiagnostics().Any())

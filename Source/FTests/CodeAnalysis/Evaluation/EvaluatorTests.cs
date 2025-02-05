@@ -53,7 +53,7 @@ public class EvaluatorTests
 
     private static IEnumerable<Result> RunTests(string file)
     {
-        var tree = SyntaxTree.Load(file, isScript: false);
+        var tree = SyntaxTree.Execute(file);
         var interpreter = new Interpreter(tree);
         var result = interpreter.Interpret(isTest: true);
 

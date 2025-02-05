@@ -7,14 +7,12 @@ namespace FInterpreter.CodeAnalysis.Syntax;
 internal sealed class Parser
 {
     private readonly SourceText _text;
-    private readonly bool _isScript;
     private readonly SyntaxToken[] _tokens;
     private int _position;
 
-    public Parser(SourceText text, bool isScript)
+    public Parser(SourceText text)
     {
         _text = text;
-        _isScript = isScript;
 
         var tokens = new List<SyntaxToken>();
         var lexer = new Lexer(text);
@@ -68,21 +66,45 @@ internal sealed class Parser
 
     public SyntaxRootComponent Parse()
     {
-        var components = _isScript ? ParseComponents([]) : ParseComponents();
+        var components = ParseComponents();
         _ = MatchToken(SyntaxKind.EndOfFileToken);
 
         return new SyntaxRootComponent(_text, components);
     }
 
-    private ImmutableArray<SyntaxComponent> ParseComponents()
+    private ImmutableArray<SyntaxComponent> ParseComponents(bool parseImports = true)
     {
-        var importComponents = ParseImportComponents();
-        return ParseComponents(importComponents);
+        var components = ImmutableArray.CreateBuilder<SyntaxComponent>();
+
+        if (parseImports)
+        {
+            components.AddRange(ParseImportComponents());
+            if (Current.Kind == SyntaxKind.EndOfFileToken)
+            {
+                return components.ToImmutableArray();
+            }
+        }
+
+        do
+        {
+            var startToken = Current;
+
+            var component = ParseComponent();
+            components.Add(component);
+
+            if (Current == startToken)
+            {
+                NextToken();
+            }
+        } while (Current.Kind != SyntaxKind.CloseBraceToken
+                 && Current.Kind != SyntaxKind.EndOfFileToken);
+
+        return components.ToImmutableArray();
     }
 
-    private ImmutableArray<SyntaxComponent> ParseImportComponents()
+    private ImmutableArray<SyntaxImportComponent> ParseImportComponents()
     {
-        var importComponents = ImmutableArray.CreateBuilder<SyntaxComponent>();
+        var importComponents = ImmutableArray.CreateBuilder<SyntaxImportComponent>();
         while (Current.Kind == SyntaxKind.ImportKeyword)
         {
             var startToken = Current;
@@ -107,28 +129,6 @@ internal sealed class Parser
         }
 
         return importComponents.ToImmutableArray();
-    }
-
-    private ImmutableArray<SyntaxComponent> ParseComponents(ImmutableArray<SyntaxComponent> importComponents)
-    {
-        var components = ImmutableArray.CreateBuilder<SyntaxComponent>();
-        components.AddRange(importComponents);
-
-        do
-        {
-            var startToken = Current;
-
-            var component = ParseComponent();
-            components.Add(component);
-
-            if (Current == startToken)
-            {
-                NextToken();
-            }
-        } while (Current.Kind != SyntaxKind.CloseBraceToken
-                 && Current.Kind != SyntaxKind.EndOfFileToken);
-
-        return components.ToImmutableArray();
     }
 
     private SyntaxComponent ParseComponent()
@@ -210,7 +210,7 @@ internal sealed class Parser
             errorReported = true;
         }
 
-        var components = Current.Kind != SyntaxKind.CloseBraceToken ? ParseComponents() : [];
+        var components = Current.Kind != SyntaxKind.CloseBraceToken ? ParseComponents(parseImports: false) : [];
         var root = new SyntaxRootComponent(_text, components);
 
         var closeBraceToken = MatchPossibleToken(SyntaxKind.CloseBraceToken);

@@ -23,7 +23,8 @@ internal sealed class Evaluator
 
     public static Evaluator Create(FileManager fileManager, string path)
     {
-        var parent = fileManager.IsScript ? fileManager.GetParentEvaluator() : null;
+        var parent = fileManager.IsScript && path == fileManager.RootPath 
+            ? fileManager.GetParentEvaluator() : null;
         var program = fileManager.GetProgram(path);
         return new Evaluator(parent, fileManager, program.Root, @class: null);
     }

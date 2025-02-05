@@ -196,32 +196,26 @@ internal sealed class EvaluationData(EvaluationData? parent, FileManager fileMan
     {
         evaluator = null;
 
-        var data = this;
-        while (true)
+        var current = this;
+        while (current != null)
         {
-            if (data.Root.ClassComponents.TryGetValue(name, out var classComponent))
+            if (current.Root.ClassComponents.TryGetValue(name, out var classComponent))
             {
                 return classComponent.Root;
             }
 
-            if (data._parent == null)
+            if (current.Root.ImportComponents.TryGetValue(name, out var importComponent))
             {
-                break;
+                var importVariable = importComponent.ImportVariable;
+                
+                evaluator = current._globals[importVariable.Name] as Evaluator
+                    ?? throw new Exception($"Could not find import variable '{importVariable.Name}' in the global variables list.");
+                
+                var program = FileManager.GetProgram(importVariable.Path);
+                return program.Root.ClassComponents[name].Root;
             }
 
-            data = data._parent;
-        }
-
-        // The top root for a file will never have a parent.
-        if (data.Root.ImportComponents.TryGetValue(name, out var importComponent))
-        {
-            var importVariable = importComponent.ImportVariable;
-
-            evaluator = data._globals[importVariable.Name] as Evaluator
-                ?? throw new Exception($"Could not find import variable '{importVariable.Name}' in the global variables list.");
-
-            var program = FileManager.GetProgram(importVariable.Path);
-            return program.Root.ClassComponents[name].Root;
+            current = current._parent;
         }
 
         throw new Exception($"Could not fetch class '{name}'.");
