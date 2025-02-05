@@ -25,6 +25,7 @@ internal sealed class BoundScope
 
     private readonly bool _isRoot;
     private readonly BoundScope? _parent;
+    private readonly Scope _scope;
     private readonly FileManager _fileManager;
     private readonly Dictionary<string, Symbol> _declaredSymbols = [];
     private readonly Dictionary<string, BoundScope> _children = [];
@@ -33,17 +34,14 @@ internal sealed class BoundScope
     {
         _isRoot = isRoot;
         _parent = parent;
+        _scope = scope;
         _fileManager = fileManager;
-
-        Scope = scope;
 
         foreach (Scope childScope in scope.Children.Values)
         {
             _children[childScope.Key] = new BoundScope(isRoot: false, parent: this, fileManager, childScope);
         }
     }
-
-    public Scope Scope { get; }
 
     public static BoundScope Create(FileManager fileManager, string path)
     {
@@ -62,7 +60,7 @@ internal sealed class BoundScope
         var current = this;
         while (current != null)
         {
-            if (current.Scope.Symbols.TryGetValue(name, out var symbol) && symbol is T tSymbol)
+            if (current._scope.Symbols.TryGetValue(name, out var symbol) && symbol is T tSymbol)
             {
                 return tSymbol;
             }
@@ -109,7 +107,7 @@ internal sealed class BoundScope
 
             if (current._isRoot)
             {
-                var importVariables = current.Scope.ImportVariables;
+                var importVariables = current._scope.HoistedSymbols.Values.OfType<ImportVariableSymbol>();
                 foreach (var importVariable in importVariables)
                 {
                     var program = _fileManager.GetProgram(importVariable.Path);
@@ -137,7 +135,7 @@ internal sealed class BoundScope
                 }
             }
 
-            var symbols = current.Scope.Symbols;
+            var symbols = current._scope.Symbols;
             if (symbols.TryGetValue(name, out var symbol) && symbol is ClassSymbol @class)
             {
                 classScope = current._children[@class.Name];
@@ -154,7 +152,7 @@ internal sealed class BoundScope
             root = this;
             while (!root._isRoot)
             {
-                if (root.Scope.Key == classScope.Scope.Key)
+                if (root._scope.Key == classScope._scope.Key)
                 {
                     checkAccess = false;
                     break;
@@ -176,14 +174,14 @@ internal sealed class BoundScope
 
     public T GetScopeSymbol<T>(string name) where T : Symbol
     {
-        return Scope.Symbols.TryGetValue(name, out var symbol) && symbol is T tSymbol
+        return _scope.Symbols.TryGetValue(name, out var symbol) && symbol is T tSymbol
             ? tSymbol
             : throw new Exception($"Could not get the symbol with the name '{name}' from the scope.");
     }
 
     public T? TryGetScopeSymbol<T>(string name) where T : Symbol
     {
-        return Scope.Symbols.TryGetValue(name, out var symbol) && symbol is T tSymbol ? tSymbol : null;
+        return _scope.Symbols.TryGetValue(name, out var symbol) && symbol is T tSymbol ? tSymbol : null;
     }
 
     public VariableSymbol? GetDeclaredVariable(string name)
@@ -201,7 +199,7 @@ internal sealed class BoundScope
             }
             else
             {
-                if (current.Scope.Symbols.TryGetValue(name, out var symbol)
+                if (current._scope.Symbols.TryGetValue(name, out var symbol)
                     && symbol is VariableSymbol variable)
                 {
                     return variable;
@@ -216,7 +214,7 @@ internal sealed class BoundScope
 
     public void TryDeclareVariable(VariableSymbol variable)
     {
-        _ = Scope.Symbols.ContainsKey(variable.Name) && !_declaredSymbols.ContainsKey(variable.Name)
+        _ = _scope.Symbols.ContainsKey(variable.Name) && !_declaredSymbols.ContainsKey(variable.Name)
             ? _declaredSymbols.TryAdd(variable.Name, variable)
             : throw new Exception($"Could not declare scope symbol '{variable.Name}'.");
     }

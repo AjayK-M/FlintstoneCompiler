@@ -51,7 +51,7 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
         }
 
         var statements = statementComponents.Select(GetStatement());
-        var rootStatement = new BoundBlockStatement(statements.ToImmutableArray());
+        var rootStatement = new BoundBlockStatement([.. statements]);
         var loweredStatement = Lowerer.Lower(rootStatement);
 
         components.Add(new BoundStatementComponent(loweredStatement));

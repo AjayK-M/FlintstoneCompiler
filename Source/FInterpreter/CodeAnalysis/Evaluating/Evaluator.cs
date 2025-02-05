@@ -384,7 +384,7 @@ internal sealed class Evaluator
 
         if (function is IBuiltInFunction builtInFunction)
         {
-            builtInFunction.Invoke(arguments.Select(static x => x.Item2).ToImmutableArray());
+            builtInFunction.Invoke([.. arguments.Select(static x => x.Item2)]);
             return null;
         }
         else

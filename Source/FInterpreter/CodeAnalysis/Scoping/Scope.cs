@@ -58,7 +58,6 @@ internal sealed class Scope
     public string Key { get; }
     public ImmutableDictionary<string, Symbol> Symbols => _symbols.ToImmutableDictionary();
     public ImmutableDictionary<string, Symbol> HoistedSymbols => _hoistedSymbols.ToImmutableDictionary();
-    public ImmutableArray<ImportVariableSymbol> ImportVariables => GetImportVariables();
 
     public ImmutableDictionary<string, Scope> Children => _children.ToImmutableDictionary();
 
@@ -615,10 +614,5 @@ internal sealed class Scope
         return _hoistedSymbols.TryGetValue(name, out symbol)
                || _parent != null
                && _parent.TryLookUpHoistedSymbol(name, out symbol);
-    }
-
-    private ImmutableArray<ImportVariableSymbol> GetImportVariables()
-    {
-        return _hoistedSymbols.Values.OfType<ImportVariableSymbol>().ToImmutableArray();
     }
 }
