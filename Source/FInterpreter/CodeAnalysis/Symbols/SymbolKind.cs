@@ -3,7 +3,7 @@ namespace FInterpreter.CodeAnalysis.Symbols;
 public enum SymbolKind
 {
     Type,
-    ImportVariable,
+    Import,
     GlobalVariable,
     LocalVariable,
     PropertyVariable,

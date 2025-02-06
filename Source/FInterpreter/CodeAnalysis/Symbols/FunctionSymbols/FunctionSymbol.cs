@@ -9,6 +9,6 @@ internal class FunctionSymbol(string name, bool exported, ImmutableArray<Paramet
     public override SymbolKind Kind => SymbolKind.Function;
 
     public bool Exported { get; } = exported;
-    public ImmutableArray<ParameterVariableSymbol> Parameters { get; set; } = parameters;
-    public TypeSymbol Type { get; set; } = type;
+    public ImmutableArray<ParameterVariableSymbol> Parameters { get; } = parameters;
+    public TypeSymbol Type { get; } = type;
 }

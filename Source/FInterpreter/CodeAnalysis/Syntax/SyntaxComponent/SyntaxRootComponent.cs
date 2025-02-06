@@ -12,21 +12,21 @@ internal sealed class SyntaxRootComponent(SourceText text, ImmutableArray<Syntax
 
     public ImmutableArray<SyntaxPropertyComponent> GetPropertyComponents()
     {
-        return [.. Components.Where(x => x is SyntaxPropertyComponent).Cast<SyntaxPropertyComponent>()];
+        return [.. Components.OfType<SyntaxPropertyComponent>()];
     }
 
     public ImmutableArray<SyntaxFunctionComponent> GetFunctionComponents()
     {
-        return [.. Components.Where(x => x is SyntaxFunctionComponent).Cast<SyntaxFunctionComponent>()];
+        return [.. Components.OfType<SyntaxFunctionComponent>()];
     }
 
     public ImmutableArray<SyntaxClassComponent> GetClassComponents()
     {
-        return [.. Components.Where(x => x is SyntaxClassComponent).Cast<SyntaxClassComponent>()];
+        return [.. Components.OfType<SyntaxClassComponent>()];
     }
-    
+
     public ImmutableArray<SyntaxImportComponent> GetImportComponents()
     {
-        return [.. Components.Where(x => x is SyntaxImportComponent).Cast<SyntaxImportComponent>()];
+        return [.. Components.OfType<SyntaxImportComponent>()];
     }
 }

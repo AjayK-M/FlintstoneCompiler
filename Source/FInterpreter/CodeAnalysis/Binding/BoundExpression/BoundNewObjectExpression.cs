@@ -3,7 +3,7 @@ using FInterpreter.CodeAnalysis.Symbols;
 
 namespace FInterpreter.CodeAnalysis.Binding;
 
-internal sealed class BoundNewObjectExpression(ClassSymbol @class, ImportVariableSymbol? importVariable,
+internal sealed class BoundNewObjectExpression(ClassSymbol @class, ImportSymbol? import,
     ImmutableArray<BoundExpression> argumentExpressions) 
 : BoundExpression
 {
@@ -11,6 +11,6 @@ internal sealed class BoundNewObjectExpression(ClassSymbol @class, ImportVariabl
     public override TypeSymbol Type => Class.Type;
 
     public ClassSymbol Class { get; } = @class;
-    public ImportVariableSymbol? ImportVariable { get; } = importVariable;
+    public ImportSymbol? Import { get; } = import;
     public ImmutableArray<BoundExpression> ArgumentExpressions { get; } = argumentExpressions;
 }

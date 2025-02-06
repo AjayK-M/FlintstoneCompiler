@@ -9,6 +9,6 @@ internal sealed class ClassSymbol(string name, bool exported, ImmutableArray<Par
     public override SymbolKind Kind => SymbolKind.Class;
 
     public bool Exported { get; } = exported;
-    public ImmutableArray<ParameterVariableSymbol> Parameters { get; set; } = parameters;
+    public ImmutableArray<ParameterVariableSymbol> Parameters { get; } = parameters;
     public TypeSymbol Type { get; } = type;
 }

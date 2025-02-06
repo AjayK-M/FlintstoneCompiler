@@ -7,7 +7,7 @@ internal sealed class SyntaxFunctionComponent(SourceText text, SyntaxToken? expo
     SyntaxToken functionKeyword, SyntaxToken identifierToken, SyntaxToken openParenthesisToken,
     ImmutableArray<SyntaxParameterSet> parameterSets, SyntaxToken closeParenthesisToken, SyntaxToken? colonToken,
     SyntaxTypeSet? typeSet, SyntaxStatement bodyStatement)
-: SyntaxComponent(text), ISyntaxParameterizedComponent
+: SyntaxComponent(text)
 {
     public override SyntaxKind Kind => SyntaxKind.FunctionComponent;
 

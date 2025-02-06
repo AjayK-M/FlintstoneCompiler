@@ -118,7 +118,7 @@ internal abstract class BoundTreeRewriter
         var IndicesRewritten = RewriteExpressionCollection(expression.IndexExpressions, out var rewrittenIndices);
 
         return argumentsRewritten || IndicesRewritten
-            ? new BoundCallExpression(expression.Function, expression.ImportVariable, rewrittenArguments,
+            ? new BoundCallExpression(expression.Function, expression.Import, rewrittenArguments,
                 rewrittenIndices)
             : expression;
     }
@@ -129,7 +129,7 @@ internal abstract class BoundTreeRewriter
             expression.ArgumentExpressions, out var rewrittenArguments);
 
         return rewritten
-            ? new BoundNewObjectExpression(expression.Class, expression.ImportVariable, rewrittenArguments)
+            ? new BoundNewObjectExpression(expression.Class, expression.Import, rewrittenArguments)
             : expression;
     }
 

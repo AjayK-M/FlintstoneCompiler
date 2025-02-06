@@ -106,18 +106,16 @@ internal partial class FileManager
             var parentNode = _fileGraph.Nodes[path];
 
             var hoistedSymbols = scope.HoistedSymbols;
-            var importVariables = hoistedSymbols.Select(x => x.Value)
-                .Where(x => x is ImportVariableSymbol)
-                .Cast<ImportVariableSymbol>();
-            if (!importVariables.Any())
+            var imports = hoistedSymbols.Values.OfType<ImportSymbol>();
+            if (!imports.Any())
             {
                 continue;
             }
 
-            foreach (var importVariable in importVariables)
+            foreach (var import in imports)
             {
-                path = importVariable.Path;
-                if (TryCreateFileScope(importVariable))
+                path = import.Path;
+                if (TryCreateFileScope(import))
                 {
                     scope = _scopes[path];
                     scopeQueue.Enqueue((path, scope));
@@ -127,15 +125,15 @@ internal partial class FileManager
                 if (_fileGraph.Nodes.TryGetValue(path, out var childNode))
                 {
                     childNode.Parents.Add(parentNode);
-                    parentNode.Children.Add((childNode, importVariable.RelativePath));
+                    parentNode.Children.Add((childNode, import.RelativePath));
                 }
             }
         }
     }
 
-    private bool TryCreateFileScope(ImportVariableSymbol importVariable)
+    private bool TryCreateFileScope(ImportSymbol import)
     {
-        var path = importVariable.Path;
+        var path = import.Path;
         if (TryGetScope(path, out _))
         {
             // The file has already been added to the scope list.

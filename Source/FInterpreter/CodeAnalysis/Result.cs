@@ -42,7 +42,7 @@ public sealed class Result
 
         foreach (var importComponent in root.ImportComponents.Select(x => x.Value))
         {
-            importComponent.ImportVariable.WriteTo(treeWriter);
+            importComponent.Import.WriteTo(treeWriter);
             treeWriter.WriteLine();
         }
         if (!root.ImportComponents.IsEmpty)
@@ -94,7 +94,7 @@ public sealed class Result
 
             if (importComponents.TryGetValue(symbolName, out var importComponent))
             {
-                importComponent.ImportVariable.WriteTo(treeWriter);
+                importComponent.Import.WriteTo(treeWriter);
                 treeWriter.WriteLine();
                 treeWriter.WriteLine();
 
@@ -165,10 +165,10 @@ public sealed class Result
         root.ImportComponents.ForEach(ImportComponentPair =>
         {
             indentedTextWriter.WriteLine();
-            var importVariableName = ImportComponentPair.Key;
+            var importName = ImportComponentPair.Key;
             var importComponent = ImportComponentPair.Value;
 
-            importComponent.ImportVariable.WriteTo(textWriter);
+            importComponent.Import.WriteTo(textWriter);
         });
 
         root.PropertyComponents.ForEach(propertyComponentPair =>

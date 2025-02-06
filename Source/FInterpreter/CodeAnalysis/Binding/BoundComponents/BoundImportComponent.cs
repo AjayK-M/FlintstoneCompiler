@@ -2,10 +2,10 @@ using FInterpreter.CodeAnalysis.Symbols;
 
 namespace FInterpreter.CodeAnalysis.Binding;
 
-internal sealed class BoundImportComponent(ImportVariableSymbol importVariable)
+internal sealed class BoundImportComponent(ImportSymbol import)
 : BoundComponent
 {
     public override BoundNodeKind Kind => BoundNodeKind.ImportComponent;
 
-    public ImportVariableSymbol ImportVariable { get; } = importVariable;
+    public ImportSymbol Import { get; } = import;
 }

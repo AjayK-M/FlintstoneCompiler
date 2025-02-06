@@ -48,9 +48,8 @@ public class LexerTest
 
     [Theory]
     [MemberData(nameof(GetSyntaxTokenPairsWithSeparatorData))]
-    internal void Lexer_Lex_SyntaxTokenPairsWithSeparator(SyntaxKind syntaxKind1, string text1,
-                                                          SyntaxKind separatorKind, string separatorText,
-                                                          SyntaxKind syntaxKind2, string text2)
+    internal void Lexer_Lex_SyntaxTokenPairsWithSeparator(SyntaxKind syntaxKind1, string text1, SyntaxKind separatorKind,
+        string separatorText, SyntaxKind syntaxKind2, string text2)
     {
         var tokens = SyntaxTree.ParseTokens(text1 + separatorText + text2).ToArray();
 
@@ -101,8 +100,8 @@ public class LexerTest
     private static IEnumerable<(SyntaxKind syntaxKind, string text)> GetSyntaxTokens()
     {
         var fixedTokens = Enum.GetValues(typeof(SyntaxKind)).Cast<SyntaxKind>()
-                              .Select(static k => (syntaxKind: k, text: SyntaxFacts.GetText(k) ?? ""))
-                              .Where(static t => !SyntaxFacts.IsCompound(t.syntaxKind) && t.text != "");
+            .Select(static k => (syntaxKind: k, text: SyntaxFacts.GetText(k) ?? ""))
+            .Where(static t => !SyntaxFacts.IsCompound(t.syntaxKind) && t.text != "");
 
         var dynamicTokens = new[]
         {
@@ -187,7 +186,7 @@ public class LexerTest
     }
 
     internal struct SeparatedSyntaxTokenPair(SyntaxKind syntaxKind1, string text1, SyntaxKind separatorKind,
-                                             string separatorText, SyntaxKind syntaxKind2, string text2)
+        string separatorText, SyntaxKind syntaxKind2, string text2)
     {
         public SyntaxKind syntaxKind1 = syntaxKind1;
         public string text1 = text1;

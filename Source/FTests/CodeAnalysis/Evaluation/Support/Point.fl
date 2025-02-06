@@ -5,8 +5,8 @@ export class Point(x: double, y: double)
 
     export function Distance(other: Point): double
     {
-        let a: double = (x - other.x) ^ 2;
-        let b: double = (y - other.y) ^ 2;
+        let a: double = (X - other.X) ^ 2;
+        let b: double = (Y - other.Y) ^ 2;
 
         let distance: double = (a + b) ^ 0.5;
 

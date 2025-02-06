@@ -84,8 +84,7 @@ internal abstract class REPL
         private void SubmissionDocumentChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
             var startIndex = 0;
-            if (e.Action == NotifyCollectionChangedAction.Add
-                || e.Action == NotifyCollectionChangedAction.Replace)
+            if (e.Action is NotifyCollectionChangedAction.Add or NotifyCollectionChangedAction.Replace)
             {
                 startIndex = e.NewStartingIndex;
             }
@@ -288,7 +287,7 @@ internal abstract class REPL
                 }
             }
 
-            if (key.KeyChar >= ' ' && (key.KeyChar <= 126 || key.KeyChar >= 160))
+            if (key.KeyChar is >= ' ' and (<= (char)126 or >= (char)160))
             {
                 HandleTyping(key.KeyChar.ToString());
             }

@@ -206,12 +206,12 @@ internal sealed class EvaluationData(EvaluationData? parent, FileManager fileMan
 
             if (current.Root.ImportComponents.TryGetValue(name, out var importComponent))
             {
-                var importVariable = importComponent.ImportVariable;
+                var import = importComponent.Import;
                 
-                evaluator = current._globals[importVariable.Name] as Evaluator
-                    ?? throw new Exception($"Could not find import variable '{importVariable.Name}' in the global variables list.");
+                evaluator = current._globals[import.Name] as Evaluator
+                    ?? throw new Exception($"Could not find import variable '{import.Name}' in the global variables list.");
                 
-                var program = FileManager.GetProgram(importVariable.Path);
+                var program = FileManager.GetProgram(import.Path);
                 return program.Root.ClassComponents[name].Root;
             }
 
@@ -244,12 +244,12 @@ internal sealed class EvaluationData(EvaluationData? parent, FileManager fileMan
         // The top root for a file will never have a parent.
         if (Root.ImportComponents.TryGetValue(name, out var importComponent))
         {
-            var importVariable = importComponent.ImportVariable;
+            var import = importComponent.Import;
 
-            evaluator = data._globals[importVariable.Name] as Evaluator
-                ?? throw new Exception($"Could not find import variable '{importVariable.Name}' in the global variables list.");
+            evaluator = data._globals[import.Name] as Evaluator
+                ?? throw new Exception($"Could not find import variable '{import.Name}' in the global variables list.");
 
-            var program = FileManager.GetProgram(importVariable.Path);
+            var program = FileManager.GetProgram(import.Path);
             return program.Root.FunctionComponents[name].Statement;
         }
 

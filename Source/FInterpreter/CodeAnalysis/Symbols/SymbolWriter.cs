@@ -13,8 +13,8 @@ internal static class SymbolWriter
             case SymbolKind.Type:
                 WriteTypeSymbol((TypeSymbol)symbol, textWriter);
                 break;
-            case SymbolKind.ImportVariable:
-                WriteImportVariableSymbol((ImportVariableSymbol)symbol, textWriter);
+            case SymbolKind.Import:
+                WriteImportSymbol((ImportSymbol)symbol, textWriter);
                 break;
             case SymbolKind.GlobalVariable:
                 WriteGlobalVariableSymbol((GlobalVariableSymbol)symbol, textWriter);
@@ -54,15 +54,7 @@ internal static class SymbolWriter
         }
     }
 
-    private static void WriteVariable(VariableSymbol symbol, TextWriter textWriter)
-    {
-        textWriter.WriteIdentifier(symbol.Name);
-        textWriter.WritePunctuation(SyntaxFacts.GetText(SyntaxKind.ColonToken));
-        textWriter.WriteSpace();
-        symbol.Type.WriteTo(textWriter);
-    }
-
-    private static void WriteImportVariableSymbol(ImportVariableSymbol symbol, TextWriter textWriter)
+    private static void WriteImportSymbol(ImportSymbol symbol, TextWriter textWriter)
     {
         textWriter.WriteKeyword(SyntaxFacts.GetText(SyntaxKind.ImportKeyword));
         textWriter.WriteSpace();
@@ -71,6 +63,14 @@ internal static class SymbolWriter
         textWriter.WriteKeyword(SyntaxFacts.GetText(SyntaxKind.FromKeyword));
         textWriter.WriteSpace();
         textWriter.WriteString(symbol.Path);
+    }
+
+    private static void WriteVariable(VariableSymbol symbol, TextWriter textWriter)
+    {
+        textWriter.WriteIdentifier(symbol.Name);
+        textWriter.WritePunctuation(SyntaxFacts.GetText(SyntaxKind.ColonToken));
+        textWriter.WriteSpace();
+        symbol.Type.WriteTo(textWriter);
     }
 
     private static void WriteGlobalVariableSymbol(GlobalVariableSymbol symbol, TextWriter textWriter)

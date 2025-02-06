@@ -74,7 +74,7 @@ internal sealed class SourceText
 
     private static bool IsEndOfLineCharacter(char character)
     {
-        return character == '\r' || character == '\n';
+        return character is '\r' or '\n';
     }
 
     private static bool IsEndOfLineString(string text)

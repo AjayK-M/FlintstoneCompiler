@@ -23,23 +23,24 @@ internal sealed class BoundScope
         }
     }
 
-    private readonly bool _isRoot;
     private readonly BoundScope? _parent;
+    private readonly BoundScope? _root;
     private readonly Scope _scope;
     private readonly FileManager _fileManager;
     private readonly Dictionary<string, Symbol> _declaredSymbols = [];
     private readonly Dictionary<string, BoundScope> _children = [];
 
-    private BoundScope(bool isRoot, BoundScope? parent, FileManager fileManager, Scope scope)
+    private BoundScope(BoundScope? parent, BoundScope? root, FileManager fileManager, Scope scope)
     {
-        _isRoot = isRoot;
         _parent = parent;
+        _root = root;
         _scope = scope;
         _fileManager = fileManager;
 
+        root ??= this;
         foreach (Scope childScope in scope.Children.Values)
         {
-            _children[childScope.Key] = new BoundScope(isRoot: false, parent: this, fileManager, childScope);
+            _children[childScope.Key] = new BoundScope(parent: this, root, fileManager, childScope);
         }
     }
 
@@ -49,127 +50,38 @@ internal sealed class BoundScope
             ? fileManager.GetParentProgram()?.BoundScope : null;
         var scope = fileManager.GetScope(path);
 
-        return new BoundScope(isRoot: true, parent, fileManager, scope);
+        return new BoundScope(parent, null, fileManager, scope);
     }
 
-    public T? GetAvailableSymbol<T>(string name, out ImportVariableSymbol? importVariable)
+    public T? GetAvailableSymbol<T>(string name, out ImportSymbol? import)
     where T : Symbol, IExportableSymbol
     {
-        importVariable = null;
+        return GetAvailableSymbolInternal<T>(name, out _, out import);
+    }
 
-        var current = this;
-        while (current != null)
+    public BoundScope GetClassScope(string name, out bool checkAccess, out ImportSymbol? import)
+    {
+        _ = GetAvailableSymbolInternal<ClassSymbol>(name, out var classScope, out import);
+        if (classScope == null)
         {
-            if (current._scope.Symbols.TryGetValue(name, out var symbol) && symbol is T tSymbol)
-            {
-                return tSymbol;
-            }
+            throw new Exception($"Could not get the class with the name '{name}'.");
+        }
 
-            if (current.TryGetImportVariable(name, out importVariable))
+        checkAccess = true;
+        
+        var current = this;
+        while (current?._root != null)
+        {
+            if (current._scope.Key == name)
             {
-                var boundScope = _fileManager.GetProgram(importVariable.Path).BoundScope;
-                return boundScope.GetScopeSymbol<T>(importVariable.LinkedSymbolName);
+                checkAccess = false;
+                break;
             }
 
             current = current._parent;
         }
 
-        return null;
-    }
-
-    public BoundScope FindClassScope(
-        string name, out bool checkAccess, out ImportVariableSymbol? classImportVariable)
-    {
-        checkAccess = false;
-        classImportVariable = null;
-
-        if (BuiltInTypes.TryGetValue(name, out var builtInType))
-        {
-            return this;
-        }
-
-        classImportVariable = null;
-
-        var root = this;
-        while (!root._isRoot)
-        {
-            root = root._parent ?? throw new Exception("Could not get the root bound scope.");
-        }
-
-        var boundScopes = new Stack<BoundScope>();
-        boundScopes.Push(root);
-
-        BoundScope? classScope = null;
-        var imports = new HashSet<string>();
-        while (boundScopes.Count != 0)
-        {
-            var current = boundScopes.Pop();
-
-            if (current._isRoot)
-            {
-                var importVariables = current._scope.HoistedSymbols.Values.OfType<ImportVariableSymbol>();
-                foreach (var importVariable in importVariables)
-                {
-                    var program = _fileManager.GetProgram(importVariable.Path);
-
-                    if (importVariable.LinkedSymbolName == name)
-                    {
-                        classImportVariable = importVariable;
-                        classScope = program.BoundScope._children[importVariable.LinkedSymbolName];
-                        break;
-                    }
-                    else if (imports.Add(importVariable.Path))
-                    {
-                        boundScopes.Push(program.BoundScope);
-                    }
-                }
-
-                if (classScope != null)
-                {
-                    break;
-                }
-
-                if (current._parent != null)
-                {
-                    boundScopes.Push(current._parent);
-                }
-            }
-
-            var symbols = current._scope.Symbols;
-            if (symbols.TryGetValue(name, out var symbol) && symbol is ClassSymbol @class)
-            {
-                classScope = current._children[@class.Name];
-                break;
-            }
-
-            symbols.Values.OfType<ClassSymbol>().ForEach(@class => Add(@class, boundScopes, current));
-        }
-
-        if (classScope != null)
-        {
-            checkAccess = true;
-
-            root = this;
-            while (!root._isRoot)
-            {
-                if (root._scope.Key == classScope._scope.Key)
-                {
-                    checkAccess = false;
-                    break;
-                }
-
-                root = root._parent ?? throw new Exception("Could not get the root bound scope.");
-            }
-
-            return classScope;
-        }
-
-        throw new Exception($"Could not fetch the class the variable '{name}' was initialized with.");
-
-        static void Add(ClassSymbol @class, Stack<BoundScope> BoundScopes, BoundScope boundScope)
-        {
-            BoundScopes.Push(boundScope._children[@class.Name]);
-        }
+        return classScope;
     }
 
     public T GetScopeSymbol<T>(string name) where T : Symbol
@@ -179,19 +91,22 @@ internal sealed class BoundScope
             : throw new Exception($"Could not get the symbol with the name '{name}' from the scope.");
     }
 
-    public T? TryGetScopeSymbol<T>(string name) where T : Symbol
+    public bool TryGetScopeSymbol<T>(string name, [NotNullWhen(true)] out T? t) where T : Symbol
     {
-        return _scope.Symbols.TryGetValue(name, out var symbol) && symbol is T tSymbol ? tSymbol : null;
+        t = _scope.Symbols.TryGetValue(name, out var symbol) && symbol is T tSymbol ? tSymbol : null;
+        return t != null;
     }
 
     public VariableSymbol? GetDeclaredVariable(string name)
     {
+        var checkDeclared = true;
+
         var current = this;
         while (current != null)
         {
-            if (current == this)
+            if (checkDeclared)
             {
-                if (_declaredSymbols.TryGetValue(name, out var symbol)
+                if (current._declaredSymbols.TryGetValue(name, out var symbol)
                     && symbol is VariableSymbol variable)
                 {
                     return variable;
@@ -206,6 +121,7 @@ internal sealed class BoundScope
                 }
             }
 
+            checkDeclared = !checkDeclared || current._root != null;
             current = current._parent;
         }
 
@@ -226,23 +142,32 @@ internal sealed class BoundScope
             : throw new Exception($"Could not get the child scope with the key '{key}'.");
     }
 
-    private bool TryGetImportVariable(string name, [NotNullWhen(true)] out ImportVariableSymbol? importVariable)
+    private T? GetAvailableSymbolInternal<T>(string name, out BoundScope? boundScope, out ImportSymbol? import)
+    where T : Symbol, IExportableSymbol
     {
-        var root = this;
-        while (!root._isRoot)
+        import = null;
+        boundScope = this;
+
+        var current = this;
+        while (current != null)
         {
-            root = root._parent ?? throw new Exception("Could not get the root bound scope.");
+            if (current.TryGetScopeSymbol<T>(name, out var t))
+            {
+                current._children.TryGetValue(name, out boundScope);
+                return t;
+            }
+
+            if (current._root == null && current.TryGetScopeSymbol(name, out import))
+            {
+                var importScope = _fileManager.GetProgram(import.Path).BoundScope;
+
+                importScope._children.TryGetValue(import.LinkedSymbolName, out boundScope);
+                return importScope.GetScopeSymbol<T>(import.LinkedSymbolName);
+            }
+
+            current = current._parent;
         }
 
-        try
-        {
-            importVariable = root.GetScopeSymbol<ImportVariableSymbol>(name);
-        }
-        catch
-        {
-            importVariable = null;
-        }
-
-        return importVariable != null;
+        return null;
     }
 }

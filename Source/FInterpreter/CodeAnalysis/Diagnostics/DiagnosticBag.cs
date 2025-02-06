@@ -194,7 +194,7 @@ internal sealed class DiagnosticBag : IEnumerable<Diagnostic>
         Report(location, $"Could not find the import file: '{path}'.");
     }
 
-    public void ReportInvalidImportVariable(TextLocation location, string symbol, string path)
+    public void ReportInvalidImport(TextLocation location, string symbol, string path)
     {
         Report(location, $"Could not find the symbol '{symbol}' in the file located at '{path}'.");
     }

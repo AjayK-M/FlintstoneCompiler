@@ -692,7 +692,7 @@ public class DiagnosticTest
     }
 
     [Fact]
-    internal void Binder_ImportDeclaration_InvalidImportVariable()
+    internal void Binder_ImportDeclaration_InvalidImport()
     {
         var text = @"
             import ‹SetSupport› from "".\\..\\Support\\Support.fl"";
@@ -1455,32 +1455,7 @@ public class DiagnosticTest
 
     #region Class Member
     [Fact]
-    internal void Binder_AccessExpression_InvalidMember1()
-    {
-        var text = @"
-            class Point(x: int, y: int) 
-            {
-                export X: int = x;
-                export Y: int = y;
-
-                export function Distance(other: Point): double
-                {
-                    return (((x - other.x) ^ 2) + ((y - other.y) ^ 2)) ^ 0.5;
-                }
-            }
-
-            let point: Point = new ‹Point›.X(2, 2);
-        ";
-
-        var diagnostics = @$"
-            The expression does not represent a valid variable.
-        ";
-
-        AssertDiagnostics(text, diagnostics);
-    }
-
-    [Fact]
-    internal void Binder_AccessExpression_InvalidMember2()
+    internal void Binder_AccessExpression_InvalidMember()
     {
         var text = @"
             class Point(x: int, y: int) 
@@ -1506,7 +1481,7 @@ public class DiagnosticTest
     }
 
     [Fact]
-    internal void Binder_AccessExpression_InvalidMemberType1()
+    internal void Binder_AccessExpression_InvalidMemberType()
     {
         var text = @"
             class Point(x: int, y: int) 
@@ -1526,32 +1501,6 @@ public class DiagnosticTest
 
         var diagnostics = @$"
             'X' is not a function defined in the class 'Point'.
-        ";
-
-        AssertDiagnostics(text, diagnostics);
-    }
-
-    [Fact]
-    internal void Binder_AccessExpression_InvalidMemberType2()
-    {
-        var text = @"
-            class Point(x: int, y: int) 
-            {
-                export X: int = x;
-                export Y: int = y;
-
-                export function Distance(other: Point): double
-                {
-                    return (((x - other.x) ^ 2) + ((y - other.y) ^ 2)) ^ 0.5;
-                }
-            }
-
-            let pointA: Point = new Point(0, 0);
-            let pointB: Point = new pointA.‹X›(2, 2);
-        ";
-
-        var diagnostics = @$"
-            'X' is not a nested class defined in the class 'Point'.
         ";
 
         AssertDiagnostics(text, diagnostics);

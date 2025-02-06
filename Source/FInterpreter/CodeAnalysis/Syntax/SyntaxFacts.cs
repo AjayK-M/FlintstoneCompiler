@@ -144,10 +144,10 @@ internal static class SyntaxFacts
 
     public static bool IsBracket(SyntaxKind kind)
     {
-        return kind == SyntaxKind.OpenParenthesisToken
-               || kind == SyntaxKind.CloseParenthesisToken
-               || kind == SyntaxKind.OpenBraceToken
-               || kind == SyntaxKind.CloseBraceToken;
+        return kind is SyntaxKind.OpenParenthesisToken
+            or SyntaxKind.CloseParenthesisToken
+            or SyntaxKind.OpenBraceToken
+            or SyntaxKind.CloseBraceToken;
     }
 
     public static bool IsKeyword(SyntaxKind kind)

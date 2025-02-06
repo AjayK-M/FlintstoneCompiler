@@ -88,12 +88,12 @@ internal sealed class Scope
         var root = fileManager.GetTree(path).Root;
 
         var scope = new Scope(parent, path, fileManager, canOverride: false);
-        scope.CreateComponentSymbols(root, path);
+        scope.CreateHoistSymbols(root, path);
 
         return scope;
     }
 
-    private void CreateComponentSymbols(SyntaxRootComponent root, string path)
+    private void CreateHoistSymbols(SyntaxRootComponent root, string path)
     {
         foreach (SyntaxClassComponent classComponent in root.GetClassComponents())
         {
@@ -159,8 +159,8 @@ internal sealed class Scope
             var relativePath = (string)relativePathToken.Value;
             var path = Path.GetFullPath(Path.Combine(directory, relativePath));
 
-            var importVariable = new ImportVariableSymbol(symbolName, linkedSymbolName, relativePath, path);
-            _hoistedSymbols.Add(importVariable.Name, importVariable);
+            var import = new ImportSymbol(symbolName, linkedSymbolName, relativePath, path);
+            _hoistedSymbols.Add(import.Name, import);
         }
     }
 
@@ -247,8 +247,7 @@ internal sealed class Scope
         var name = component.NameToken?.Text ?? component.LinkedSymbolToken.Text;
         var location = component.NameToken?.Location ?? component.LinkedSymbolToken.Location;
 
-        if (!_hoistedSymbols.TryGetValue(name, out var symbol)
-            || symbol is not ImportVariableSymbol importVariable)
+        if (!_hoistedSymbols.TryGetValue(name, out var symbol) || symbol is not ImportSymbol import)
         {
             return;
         }
@@ -260,7 +259,7 @@ internal sealed class Scope
 
         _symbols.Add(name, symbol);
 
-        var path = importVariable.Path;
+        var path = import.Path;
         if (!_fileManager.TryGetScope(path, out var scope))
         {
             location = component.RelativePath.Location;
@@ -273,7 +272,7 @@ internal sealed class Scope
 
         if (!scope.HoistedSymbols.TryGetValue(name, out var linkedSymbol))
         {
-            _diagnostics.ReportInvalidImportVariable(location, linkedSymbolName, path);
+            _diagnostics.ReportInvalidImport(location, linkedSymbolName, path);
             return;
         }
 
@@ -294,8 +293,7 @@ internal sealed class Scope
         var name = !identifierToken.IsMissing ? identifierToken.Text : "";
         var location = identifierToken.Location;
 
-        if (!(_hoistedSymbols.TryGetValue(name, out var symbol)
-              && symbol is PropertyVariableSymbol property))
+        if (!_hoistedSymbols.TryGetValue(name, out var symbol) || symbol is not PropertyVariableSymbol)
         {
             return;
         }
@@ -305,10 +303,11 @@ internal sealed class Scope
             return;
         }
 
-        _symbols.Add(name, symbol);
-
         var type = GetTypeSymbol(component.TypeSet) ?? BuiltInTypes.Any;
-        property.Type = type;
+        var property = new PropertyVariableSymbol(name, type);
+
+        _hoistedSymbols[name] = property;
+        _symbols.Add(name, property);
 
         if (component.TypeSet != null && type == BuiltInTypes.Void)
         {
@@ -333,13 +332,12 @@ internal sealed class Scope
             return;
         }
 
-        _symbols.Add(name, symbol);
-
         var parameters = CreateParameterSymbols(component);
-        function.Parameters = parameters;
-
         var type = GetTypeSymbol(component.TypeSet) ?? BuiltInTypes.Void;
-        function.Type = type;
+        function = new FunctionSymbol(name, function.Exported, parameters, type);
+        
+        _hoistedSymbols[name] = function;
+        _symbols.Add(name, function);
 
         var scope = new Scope(this, function.Name, _fileManager, _inClass, inFunction: true, canOverride: true);
         foreach (var parameter in function.Parameters)
@@ -366,10 +364,11 @@ internal sealed class Scope
             return;
         }
 
-        _symbols.Add(name, symbol);
-
         var parameters = CreateParameterSymbols(component);
-        @class.Parameters = parameters;
+        @class = new ClassSymbol(name, @class.Exported, parameters, @class.Type);
+        
+        _hoistedSymbols[name] = @class;
+        _symbols.Add(name, @class);
 
         var scope = new Scope(this, @class.Name, _fileManager, inClass: true, canOverride: true);
         foreach (var parameter in @class.Parameters)
@@ -380,14 +379,18 @@ internal sealed class Scope
             scope._symbols.Add(parameter.Name, variable);
         }
 
-        scope.CreateComponentSymbols(component.Root, path);
+        scope.CreateHoistSymbols(component.Root, path);
         scope.CompleteScope(component.Root, path);
     }
 
-    private ImmutableArray<ParameterVariableSymbol> CreateParameterSymbols(
-        ISyntaxParameterizedComponent component)
+    private ImmutableArray<ParameterVariableSymbol> CreateParameterSymbols(SyntaxComponent component)
     {
-        var parameterSets = component.ParameterSets;
+        var (parameterSets, closeParenthesisToken) =
+            component is SyntaxFunctionComponent functionComponent
+            ? (functionComponent.ParameterSets, functionComponent.CloseParenthesisToken)
+            : component is SyntaxClassComponent classComponent
+            ? (classComponent.ParameterSets, classComponent.CloseParenthesisToken)
+            : throw new Exception($"Unexpected component kind: {component.Kind}.");
 
         var parameters = ImmutableArray.CreateBuilder<ParameterVariableSymbol>();
         var declaredParameters = new HashSet<string>();
@@ -404,7 +407,7 @@ internal sealed class Scope
             }
 
             var typeSet = (SyntaxNode?)parameterSet.TypeSet;
-            var keyword = typeSet ?? parameterSet.CommaToken ?? component.CloseParenthesisToken;
+            var keyword = typeSet ?? parameterSet.CommaToken ?? closeParenthesisToken;
             var keywordLocation = keyword.Location;
 
             if (IsValidSymbol(name, keywordLocation, identifierLocation, _diagnostics.ReportMissingParameterName,
@@ -439,9 +442,7 @@ internal sealed class Scope
                 break;
             default:
                 {
-                    var childStatements = statement.GetChildren()
-                        .Where(static c => c is SyntaxStatement)
-                        .Cast<SyntaxStatement>();
+                    var childStatements = statement.GetChildren().OfType<SyntaxStatement>();
                     foreach (var childStatement in childStatements)
                     {
                         CreateStatementScope(childStatement);
@@ -521,16 +522,16 @@ internal sealed class Scope
                 {
                     type = @class.Type;
                 }
-                else if (symbol is ImportVariableSymbol importVariable)
+                else if (symbol is ImportSymbol import)
                 {
-                    if (!_fileManager.TryGetScope(importVariable.Path, out var scope))
+                    if (!_fileManager.TryGetScope(import.Path, out var scope))
                     {
                         // The diagnostic will be reported while creating import symbol.
                         return null;
                     }
 
                     var symbols = scope.HoistedSymbols;
-                    if (!symbols.TryGetValue(importVariable.LinkedSymbolName, out var linkedSymbol))
+                    if (!symbols.TryGetValue(import.LinkedSymbolName, out var linkedSymbol))
                     {
                         // The diagnostic will be reported while creating import symbol.
                         return null;

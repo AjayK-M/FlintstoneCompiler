@@ -7,11 +7,11 @@ internal sealed class BoundCallExpression : BoundExpression
 {
     private readonly TypeSymbol _type;
 
-    public BoundCallExpression(FunctionSymbol function, ImportVariableSymbol? importVariable,
+    public BoundCallExpression(FunctionSymbol function, ImportSymbol? import,
         ImmutableArray<BoundExpression> argumentExpressions, ImmutableArray<BoundExpression> indexExpressions)
     {
         Function = function;
-        ImportVariable = importVariable;
+        Import = import;
         ArgumentExpressions = argumentExpressions;
         IndexExpressions = indexExpressions;
 
@@ -28,7 +28,7 @@ internal sealed class BoundCallExpression : BoundExpression
     public override BoundNodeKind Kind => BoundNodeKind.CallExpression;
 
     public FunctionSymbol Function { get; }
-    public ImportVariableSymbol? ImportVariable { get; }
+    public ImportSymbol? Import { get; }
     public ImmutableArray<BoundExpression> ArgumentExpressions { get; }
     public ImmutableArray<BoundExpression> IndexExpressions { get; }
 }

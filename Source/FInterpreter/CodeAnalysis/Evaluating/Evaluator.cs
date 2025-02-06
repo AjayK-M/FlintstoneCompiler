@@ -31,7 +31,7 @@ internal sealed class Evaluator
 
     public void Evaluate()
     {
-        LinkImportVariables();
+        LinkImports();
         InitializeProperties();
 
         // The return value from this evaluate statement call will always be null 
@@ -39,7 +39,7 @@ internal sealed class Evaluator
         _ = EvaluateStatement(_data.Root.Statement);
     }
 
-    private void LinkImportVariables()
+    private void LinkImports()
     {
         var importComponents = _data.Root.ImportComponents;
         if (importComponents.Count == 0)
@@ -49,12 +49,12 @@ internal sealed class Evaluator
 
         foreach (var importComponent in importComponents)
         {
-            var importVariable = importComponent.Value.ImportVariable;
-            var path = importVariable.Path;
+            var import = importComponent.Value.Import;
+            var path = import.Path;
             var evaluator = new Evaluator(_data.FileManager.GetEvaluator(path));
             evaluator.Evaluate();
 
-            _data.SetGlobalVariable(importVariable.Name, evaluator);
+            _data.SetGlobalVariable(import.Name, evaluator);
         }
     }
 
@@ -456,7 +456,7 @@ internal sealed class Evaluator
             evaluator._base = this;
             var value = evaluator.EvaluateExpression(accessExpression);
 
-            if (value is null || value is not Evaluator)
+            if (value is null or not Evaluator)
             {
                 throw new Exception($"Unexpected class instance.");
             }

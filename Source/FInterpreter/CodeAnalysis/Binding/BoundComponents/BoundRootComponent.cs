@@ -47,8 +47,7 @@ internal sealed class BoundRootComponent(ImmutableArray<BoundComponent> componen
                 return _propertyComponents;
             }
 
-            _propertyComponents = Components.Where(x => x is BoundPropertyComponent)
-                .Cast<BoundPropertyComponent>()
+            _propertyComponents = Components.OfType<BoundPropertyComponent>()
                 .ToImmutableDictionary(x => x.Property.Name);
 
             return _propertyComponents;
@@ -64,10 +63,8 @@ internal sealed class BoundRootComponent(ImmutableArray<BoundComponent> componen
                 return _functionComponents;
             }
 
-            _functionComponents = Components.Where(x => x is BoundFunctionComponent)
-                .Cast<BoundFunctionComponent>()
+            _functionComponents = Components.OfType<BoundFunctionComponent>()
                 .ToImmutableDictionary(x => x.Function.Name);
-
             return _functionComponents;
         }
     }
@@ -81,10 +78,8 @@ internal sealed class BoundRootComponent(ImmutableArray<BoundComponent> componen
                 return _classComponents;
             }
 
-            _classComponents = Components.Where(x => x is BoundClassComponent)
-                .Cast<BoundClassComponent>()
+            _classComponents = Components.OfType<BoundClassComponent>()
                 .ToImmutableDictionary(x => x.Class.Name);
-
             return _classComponents;
         }
     }
@@ -98,9 +93,8 @@ internal sealed class BoundRootComponent(ImmutableArray<BoundComponent> componen
                 return _importComponents;
             }
 
-            _importComponents = Components.Where(x => x is BoundImportComponent)
-                .Cast<BoundImportComponent>()
-                .ToImmutableDictionary(x => x.ImportVariable.Name);
+            _importComponents = Components.OfType<BoundImportComponent>()
+                .ToImmutableDictionary(x => x.Import.Name);
 
             return _importComponents;
         }
