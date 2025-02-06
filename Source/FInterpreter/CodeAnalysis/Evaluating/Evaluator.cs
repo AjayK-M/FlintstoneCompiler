@@ -484,7 +484,11 @@ internal sealed class Evaluator
     {
         var value = EvaluateExpression(expression.Expression);
 
-        if (expression.Type == BuiltInTypes.Bool)
+        if (expression.Type == BuiltInTypes.Any)
+        {
+            return value;
+        }
+        else if (expression.Type == BuiltInTypes.Bool)
         {
             return Convert.ToBoolean(value);
         }
