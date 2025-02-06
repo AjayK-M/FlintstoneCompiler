@@ -260,12 +260,6 @@ internal sealed class DiagnosticBag : IEnumerable<Diagnostic>
         Report(location, message);
     }
 
-    public void ReportInvalidReturnType(TextLocation location, string function, string expected, string actual)
-    {
-        var message = $"Function '{function}' is expected to return a value of type <{expected}> but is returning a value of type <{actual}>.";
-        Report(location, message);
-    }
-
     public void ReportAllPathsMustReturn(TextLocation location)
     {
         var message = $"Not all code paths return a valid value.";

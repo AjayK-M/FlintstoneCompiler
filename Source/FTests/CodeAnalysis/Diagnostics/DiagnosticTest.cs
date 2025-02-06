@@ -1055,15 +1055,14 @@ public class DiagnosticTest
     internal void Binder_ReturnStatement_InvalidType()
     {
         var text = @"
-            function ‹Add›(a: int, b: int): int
+            function Add(a: int, b: int): int
             {   
                 return ‹""Flintstone""›;
             }
         ";
 
         var diagnostics = @$"
-            Not all code paths return a valid value.
-            Function 'Add' is expected to return a value of type <int> but is returning a value of type <string>.
+            Cannot convert expression type from <string> to <int>. An explicit conversion exists. Are you missing a cast?
         ";
 
         AssertDiagnostics(text, diagnostics);

@@ -372,9 +372,7 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
         var expression = BindExpression(syntaxStatement.Expression);
         if (expression.Type != BuiltInTypes.Error && expression.Type != function.Type)
         {
-            var location = syntaxStatement.Expression.Location;
-            Diagnostics.ReportInvalidReturnType(location, function.Name, function.Type.Name, expression.Type.Name);
-            return BindErrorStatement();
+            expression = BindConversion(syntaxStatement.Expression, expression, function.Type);
         }
 
         return new BoundReturnStatement(expression);
