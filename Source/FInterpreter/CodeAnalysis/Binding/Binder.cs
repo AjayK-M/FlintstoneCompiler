@@ -459,12 +459,9 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
         }
 
         var indexExpressions = BindIndexSets(syntaxExpression.IndexSets, variable.Type);
-        if (!indexExpressions.HasValue)
-        {
-            return new BoundErrorExpression();
-        }
-
-        return new BoundVariableExpression(variable, indexExpressions.Value);
+        return !indexExpressions.HasValue
+            ? new BoundErrorExpression()
+            : new BoundVariableExpression(variable, indexExpressions.Value);
     }
 
     private BoundExpression BindAssignmentExpression(SyntaxAssignmentExpression syntaxExpression)
@@ -620,12 +617,9 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
         }
 
         var indexExpressions = BindIndexSets(syntaxExpression.IndexSets, function.Type);
-        if (!indexExpressions.HasValue)
-        {
-            return new BoundErrorExpression();
-        }
-
-        return new BoundCallExpression(function, import, arguments.Value, indexExpressions.Value);
+        return !indexExpressions.HasValue
+            ? new BoundErrorExpression()
+            : new BoundCallExpression(function, import, arguments.Value, indexExpressions.Value);
     }
 
     private BoundExpression BindNewObjectExpression(SyntaxNewObjectExpression syntaxExpression)

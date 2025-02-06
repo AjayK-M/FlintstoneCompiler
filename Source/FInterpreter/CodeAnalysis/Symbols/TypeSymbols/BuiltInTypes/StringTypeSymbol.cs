@@ -8,7 +8,7 @@ internal sealed class StringTypeSymbol() : TypeSymbol("string"), IConverter
                || type == BuiltInTypes.Bool
                || type == BuiltInTypes.Double
                || type == BuiltInTypes.Int
-            ? ConversionType.Implicit
+            ? ConversionType.Explicit
             : ConversionType.None;
     }
 }

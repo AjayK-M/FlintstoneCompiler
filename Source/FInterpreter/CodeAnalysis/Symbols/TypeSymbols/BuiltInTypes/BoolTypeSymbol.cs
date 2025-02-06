@@ -4,15 +4,11 @@ internal sealed class BoolTypeSymbol() : TypeSymbol("bool"), IConverter
 {
     public static ConversionType ClassifyConversion(TypeSymbol type)
     {
-        if (type == BuiltInTypes.Double || type == BuiltInTypes.Int)
-        {
-            return ConversionType.Implicit;
-        }
-        else if (type == BuiltInTypes.Any || type == BuiltInTypes.String)
-        {
-            return ConversionType.Explicit;
-        }
-
-        return ConversionType.None;
+        return type == BuiltInTypes.Double
+            || type == BuiltInTypes.Int
+            || type == BuiltInTypes.Any
+            || type == BuiltInTypes.String
+            ? ConversionType.Explicit
+            : ConversionType.None;
     }
 }

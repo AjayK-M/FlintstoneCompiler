@@ -4,11 +4,13 @@ internal sealed class DoubleTypeSymbol() : TypeSymbol("double"), IConverter
 {
     public static ConversionType ClassifyConversion(TypeSymbol type)
     {
-        if (type == BuiltInTypes.Bool || type == BuiltInTypes.Int)
+        if (type == BuiltInTypes.Int)
         {
             return ConversionType.Implicit;
         }
-        else if (type == BuiltInTypes.Any || type == BuiltInTypes.String)
+        else if (type == BuiltInTypes.Bool
+            || type == BuiltInTypes.Any
+            || type == BuiltInTypes.String)
         {
             return ConversionType.Explicit;
         }

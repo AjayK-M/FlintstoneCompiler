@@ -6,7 +6,7 @@ internal class PrintFunction : FunctionSymbol, IBuiltInFunction
 {
     private static readonly ImmutableArray<ParameterVariableSymbol> _parameters =
     [
-        new("text", BuiltInTypes.String)
+        new("object", BuiltInTypes.Any)
     ];
 
     public PrintFunction() : base("Print", exported: true, _parameters, BuiltInTypes.Void) { }
