@@ -1,5 +1,3 @@
-using System.Reflection.Metadata;
-
 namespace FInterpreter.CodeAnalysis.Symbols;
 
 internal sealed class IntTypeSymbol() : TypeSymbol("int"), IConverter

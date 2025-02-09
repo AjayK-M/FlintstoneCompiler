@@ -24,7 +24,6 @@ internal sealed class BoundScope
     }
 
     private readonly BoundScope? _parent;
-    private readonly BoundScope? _root;
     private readonly Scope _scope;
     private readonly FileManager _fileManager;
     private readonly Dictionary<string, Symbol> _declaredSymbols = [];
@@ -33,7 +32,7 @@ internal sealed class BoundScope
     private BoundScope(BoundScope? parent, BoundScope? root, FileManager fileManager, Scope scope)
     {
         _parent = parent;
-        _root = root;
+        Root = root;
         _scope = scope;
         _fileManager = fileManager;
 
@@ -43,6 +42,8 @@ internal sealed class BoundScope
             _children[childScope.Key] = new BoundScope(parent: this, root, fileManager, childScope);
         }
     }
+
+    public BoundScope? Root { get; }
 
     public static BoundScope Create(FileManager fileManager, string path)
     {
@@ -68,9 +69,9 @@ internal sealed class BoundScope
         }
 
         checkAccess = true;
-        
+
         var current = this;
-        while (current?._root != null)
+        while (current?.Root != null)
         {
             if (current._scope.Key == name)
             {
@@ -121,7 +122,7 @@ internal sealed class BoundScope
                 }
             }
 
-            checkDeclared = !checkDeclared || current._root != null;
+            checkDeclared = !checkDeclared || current.Root != null;
             current = current._parent;
         }
 
@@ -157,7 +158,7 @@ internal sealed class BoundScope
                 return t;
             }
 
-            if (current._root == null && current.TryGetScopeSymbol(name, out import))
+            if (current.Root == null && current.TryGetScopeSymbol(name, out import))
             {
                 var importScope = _fileManager.GetProgram(import.Path).BoundScope;
 

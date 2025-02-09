@@ -112,6 +112,14 @@ internal sealed class DiagnosticBag : IEnumerable<Diagnostic>
     }
     #endregion Variable Declaration  
 
+    #region Expression
+    public void ReportInvalidExpression(TextLocation location)
+    {
+        var message = $"Only assignment, call and and new object expressions can be used as a statement.";
+        Report(location, message);
+    }
+    #endregion Expression
+
     #region Name Expression
     public void ReportNotAVariable(TextLocation location)
     {
@@ -321,7 +329,7 @@ internal sealed class DiagnosticBag : IEnumerable<Diagnostic>
         var message = $"Invalid member expression.";
         Report(location, message);
     }
-    
+
     public void ReportNotAnExportedMember(TextLocation location, string name, string type)
     {
         Report(location, $"The {type} '{name}' is not defined as an exported member.");

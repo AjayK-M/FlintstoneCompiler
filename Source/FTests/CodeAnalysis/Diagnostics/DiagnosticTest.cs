@@ -226,10 +226,8 @@ public class DiagnosticTest
     {
         var text = @"
             let x: int = 10;
-            {
-                x = 10;
-                x * ‹z›;
-            }
+            x = 10;
+            x * ‹z›;
         ";
 
         var diagnostics = @"
@@ -244,10 +242,8 @@ public class DiagnosticTest
     {
         var text = @"
             let x: int = 10;
-            {
-                x = 10;
-                ‹y› = x * 2;
-            }
+            x = 10;
+            ‹y› = x * 2;
         ";
 
         var diagnostics = @"

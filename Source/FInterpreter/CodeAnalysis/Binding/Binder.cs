@@ -210,7 +210,7 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
 
     private BoundExpressionStatement BindExpressionStatement(SyntaxExpressionStatement syntaxStatement)
     {
-        var expression = BindExpression(syntaxStatement.Expression);
+        var expression = BindExpression(syntaxStatement.Expression, isStatement: 1);
         return new BoundExpressionStatement(expression);
     }
 
@@ -378,9 +378,9 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
         return new BoundReturnStatement(expression);
     }
 
-    private BoundExpression BindExpression(SyntaxExpression syntaxExpression)
+    private BoundExpression BindExpression(SyntaxExpression syntaxExpression, int isStatement = -1)
     {
-        return syntaxExpression.Kind switch
+        var expression = syntaxExpression.Kind switch
         {
             SyntaxKind.ParenthesisExpression => BindParenthesisExpression((SyntaxParenthesisExpression)syntaxExpression),
             SyntaxKind.LiteralExpression => BindLiteralExpression((SyntaxLiteralExpression)syntaxExpression),
@@ -394,6 +394,22 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
             SyntaxKind.AccessExpression => BindAccessExpression((SyntaxAccessExpression)syntaxExpression),
             _ => throw new Exception($"Unexpected syntax expression kind: {syntaxExpression.Kind}."),
         };
+
+        if (isStatement > 0 && !(_data.FileManager.IsScript && _boundScope.Root == null))
+        {
+            var expressionToCheck = expression;
+            if (expression is BoundAccessExpression accessExpression)
+            {
+                expressionToCheck = accessExpression.MemberExpression;
+            }
+
+            if (expressionToCheck is not BoundAssignmentExpression and not BoundCallExpression)
+            {
+                Diagnostics.ReportInvalidExpression(syntaxExpression.Location);
+            }
+        }
+
+        return expression;
     }
 
     private BoundExpression BindExpression(SyntaxExpression syntaxExpression, TypeSymbol type)
