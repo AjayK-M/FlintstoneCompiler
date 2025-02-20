@@ -210,7 +210,22 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
 
     private BoundExpressionStatement BindExpressionStatement(SyntaxExpressionStatement syntaxStatement)
     {
-        var expression = BindExpression(syntaxStatement.Expression, isStatement: 1);
+        var expression = BindExpression(syntaxStatement.Expression);
+
+        if (!(_data.FileManager.IsScript && _boundScope.Root == null))
+        {
+            var expressionToCheck = expression;
+            if (expression is BoundAccessExpression accessExpression)
+            {
+                expressionToCheck = accessExpression.MemberExpression;
+            }
+
+            if (expressionToCheck is not BoundAssignmentExpression and not BoundCallExpression)
+            {
+                Diagnostics.ReportInvalidExpression(syntaxStatement.Expression.Location);
+            }
+        }
+
         return new BoundExpressionStatement(expression);
     }
 
@@ -378,7 +393,7 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
         return new BoundReturnStatement(expression);
     }
 
-    private BoundExpression BindExpression(SyntaxExpression syntaxExpression, int isStatement = -1)
+    private BoundExpression BindExpression(SyntaxExpression syntaxExpression)
     {
         var expression = syntaxExpression.Kind switch
         {
@@ -395,19 +410,7 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
             _ => throw new Exception($"Unexpected syntax expression kind: {syntaxExpression.Kind}."),
         };
 
-        if (isStatement > 0 && !(_data.FileManager.IsScript && _boundScope.Root == null))
-        {
-            var expressionToCheck = expression;
-            if (expression is BoundAccessExpression accessExpression)
-            {
-                expressionToCheck = accessExpression.MemberExpression;
-            }
-
-            if (expressionToCheck is not BoundAssignmentExpression and not BoundCallExpression)
-            {
-                Diagnostics.ReportInvalidExpression(syntaxExpression.Location);
-            }
-        }
+        
 
         return expression;
     }
