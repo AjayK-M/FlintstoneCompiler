@@ -5,7 +5,7 @@
             "type": "coreclr",
             "request": "launch",
             "preLaunchTask": "build",
-            "program": "${workspaceFolder}/Source/FRunner/bin/Debug/net8.0/FRunner.dll",
+            "program": "${workspaceFolder}/Source/FRunner/bin/Debug/net9.0/FRunner.dll",
             "args": [],
             "cwd": "${workspaceFolder}",
             "stopAtEntry": false,
