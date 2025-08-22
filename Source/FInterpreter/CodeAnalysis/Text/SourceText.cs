@@ -11,7 +11,7 @@ internal sealed class SourceText
     {
         _text = text;
         Path = path;
-        Lines = ParseLines(this, text);
+        Lines = ParseLines(text);
     }
 
     public string Path { get; }
@@ -25,7 +25,7 @@ internal sealed class SourceText
         return new SourceText(text, path);
     }
 
-    private static ImmutableArray<TextLine> ParseLines(SourceText sourceText, string text)
+    private static ImmutableArray<TextLine> ParseLines(string text)
     {
         var lines = ImmutableArray.CreateBuilder<TextLine>();
 
@@ -34,7 +34,10 @@ internal sealed class SourceText
 
         while (position < text.Length)
         {
-            var lineBreakWidth = GetLineBreakWidth(text, position);
+            var unixChecker = text[position].ToString();
+            var nonUnixChecker = position + 1 >= text.Length ? string.Empty : text.Substring(position, 2);
+
+            var lineBreakWidth = nonUnixChecker == Environment.NewLine ? 2 : unixChecker == Environment.NewLine ? 1 : 0;
 
             if (lineBreakWidth == 0)
             {
@@ -42,7 +45,8 @@ internal sealed class SourceText
             }
             else
             {
-                AddLine(lines, sourceText, position, lineStart, lineBreakWidth);
+                var lineLength = position - lineStart;
+                lines.Add(new TextLine(lineStart, lineLength, lineBreakWidth));
 
                 position += lineBreakWidth;
                 lineStart = position;
@@ -51,35 +55,11 @@ internal sealed class SourceText
 
         if (position >= lineStart)
         {
-            AddLine(lines, sourceText, position, lineStart, 0);
+            var lineLength = position - lineStart;
+            lines.Add(new TextLine(lineStart, lineLength, 0));
         }
 
         return lines.ToImmutableArray();
-    }
-
-    private static void AddLine(ImmutableArray<TextLine>.Builder result, SourceText sourceText, int position,
-        int lineStart, int lineBreakWidth)
-    {
-        var lineLength = position - lineStart;
-        result.Add(new TextLine(sourceText, result.Count, lineStart, lineLength, lineBreakWidth));
-    }
-
-    private static int GetLineBreakWidth(string text, int i)
-    {
-        var current = text[i];
-        var next = i + 1 >= text.Length ? '\0' : text[i + 1];
-
-        return IsEndOfLineString(new string([current, next])) ? 2 : IsEndOfLineCharacter(current) ? 1 : 0;
-    }
-
-    private static bool IsEndOfLineCharacter(char character)
-    {
-        return character is '\r' or '\n';
-    }
-
-    private static bool IsEndOfLineString(string text)
-    {
-        return text == "\r\n";
     }
 
     public int GetLineIndex(int position)
@@ -94,7 +74,7 @@ internal sealed class SourceText
 
         return index;
     }
-    
+
     public override string ToString()
     {
         return _text;
@@ -103,10 +83,5 @@ internal sealed class SourceText
     public string ToString(int start, int length)
     {
         return _text.Substring(start, length);
-    }
-
-    public string ToString(TextSpan span)
-    {
-        return ToString(span.Start, span.Length);
     }
 }
