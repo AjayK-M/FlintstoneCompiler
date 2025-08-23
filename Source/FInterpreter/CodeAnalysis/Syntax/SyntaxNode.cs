@@ -6,8 +6,10 @@ namespace FInterpreter.CodeAnalysis.Syntax;
 
 internal abstract class SyntaxNode(SourceText text)
 {
+    private IEnumerable<SyntaxNode>? _children = null;
+
     public abstract SyntaxKind Kind { get; }
-    
+
     public virtual TextSpan Span
     {
         get
@@ -25,29 +27,33 @@ internal abstract class SyntaxNode(SourceText text)
 
     public IEnumerable<SyntaxNode> GetChildren()
     {
-        return GetChildren(this);
-    }
-
-    private static IEnumerable<SyntaxNode> GetChildren(object parent)
-    {
-        var properties = parent.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance);
-
-        foreach (var property in properties)
+        if (_children == null)
         {
-            if (typeof(SyntaxNode).IsAssignableFrom(property.PropertyType)
-                && property.GetValue(parent) is SyntaxNode nodeChild)
+            List<SyntaxNode> children = [];
+
+            var properties = GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance);
+
+            foreach (var property in properties)
             {
-                yield return nodeChild;
-            }
-            else if (typeof(IEnumerable<SyntaxNode>).IsAssignableFrom(property.PropertyType)
-                     && property.GetValue(parent) is IEnumerable<SyntaxNode> nodeChildren)
-            {
-                foreach (var child in nodeChildren.Where(static child => child != null))
+                if (typeof(SyntaxNode).IsAssignableFrom(property.PropertyType)
+                    && property.GetValue(this) is SyntaxNode nodeChild)
                 {
-                    yield return child;
+                    children.Add(nodeChild);
+                }
+                else if (typeof(IEnumerable<SyntaxNode>).IsAssignableFrom(property.PropertyType)
+                         && property.GetValue(this) is IEnumerable<SyntaxNode> nodeChildren)
+                {
+                    foreach (var child in nodeChildren.Where(static child => child != null))
+                    {
+                        children.Add(child);
+                    }
                 }
             }
+
+            _children = children;
         }
+
+        return _children;
     }
 
     public void WriteTo(TextWriter textWriter)
