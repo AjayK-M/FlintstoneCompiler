@@ -11,4 +11,11 @@ internal sealed class SyntaxIndexSet(SourceText text, SyntaxToken openSquareBrac
     public SyntaxToken OpenSquareBracketToken { get; } = openSquareBracketToken;
     public SyntaxExpression IndexExpression { get; } = indexExpression;
     public SyntaxToken CloseSquareBracketToken { get; } = closeSquareBracketToken;
+
+    protected override IEnumerable<SyntaxNode> GetChildren()
+    {
+        yield return OpenSquareBracketToken;
+        yield return IndexExpression;
+        yield return CloseSquareBracketToken;
+    }
 }

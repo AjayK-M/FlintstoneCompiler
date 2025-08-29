@@ -8,7 +8,7 @@ public class LexerTest
     [Fact]
     internal void Lexer_Covers_AllSyntaxTokens()
     {
-        var tokenKinds = Enum.GetValues(typeof(SyntaxKind)).Cast<SyntaxKind>()
+        var tokenKinds = Enum.GetValues<SyntaxKind>().Cast<SyntaxKind>()
                              .Where(static k => k.ToString().EndsWith("Token") || k.ToString().EndsWith("Keyword"));
 
         var testedTokenKind = GetSyntaxTokens().Concat(GetSeparators()).Select(static t => t.syntaxKind);
@@ -99,7 +99,7 @@ public class LexerTest
 
     private static IEnumerable<(SyntaxKind syntaxKind, string text)> GetSyntaxTokens()
     {
-        var fixedTokens = Enum.GetValues(typeof(SyntaxKind)).Cast<SyntaxKind>()
+        var fixedTokens = Enum.GetValues<SyntaxKind>().Cast<SyntaxKind>()
             .Select(static k => (syntaxKind: k, text: SyntaxFacts.GetText(k) ?? ""))
             .Where(static t => !SyntaxFacts.IsCompound(t.syntaxKind) && t.text != "");
 
@@ -146,6 +146,9 @@ public class LexerTest
                 SyntaxKind.AmpersandToken when syntaxKind2 == SyntaxKind.AmpersandAmpersandToken => true,
                 SyntaxKind.PipeToken when syntaxKind2 == SyntaxKind.PipeToken => true,
                 SyntaxKind.PipeToken when syntaxKind2 == SyntaxKind.PipePipeToken => true,
+
+                SyntaxKind.PeriodToken when syntaxKind2 == SyntaxKind.IntegerToken => true,
+                SyntaxKind.PeriodToken when syntaxKind2 == SyntaxKind.DoubleToken => true,
 
                 SyntaxKind.IdentifierToken when syntaxKind2 == SyntaxKind.IdentifierToken => true,
                 SyntaxKind.IdentifierToken when syntaxKind2 == SyntaxKind.IntegerToken => true,

@@ -1,67 +1,86 @@
-using System.Reflection;
+using System.Collections.Immutable;
 using FInterpreter.CodeAnalysis.IO;
 using FInterpreter.CodeAnalysis.Text;
 
 namespace FInterpreter.CodeAnalysis.Syntax;
 
-internal abstract class SyntaxNode(SourceText text)
+internal abstract class SyntaxNode
 {
-    private IEnumerable<SyntaxNode>? _children = null;
+    private readonly SourceText _text;
+    private readonly Lazy<ImmutableArray<SyntaxNode>> _children;
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="SyntaxNode"/> class with the specified source text.
+    /// Sets up lazy initialization for the child syntax nodes in a thread-safe manner.
+    /// </summary>
+    /// <param name="text">The source text associated with this syntax node.</param>
+    public SyntaxNode(SourceText text)
+    {
+        _text = text;
+        _children = new Lazy<ImmutableArray<SyntaxNode>>(() => [.. GetChildren()], mode: LazyThreadSafetyMode.ExecutionAndPublication);
+    }
+
+    /// <summary>
+    /// Gets the <see cref="SyntaxKind"/> value that represents the specific kind of this syntax node.
+    /// </summary>
     public abstract SyntaxKind Kind { get; }
 
+    /// <summary>
+    /// Gets the text span covered by this syntax node.
+    /// </summary>
     public virtual TextSpan Span
     {
         get
         {
-            var children = GetChildren();
+            if (!Children.Any())
+            {
+                throw new InvalidOperationException("Cannot compute span for a node with no children.");
+            }
 
-            var first = children.First().Span;
-            var last = children.Last().Span;
-
+            var first = Children[0].Span;
+            var last = Children[^1].Span;
             return TextSpan.FromBounds(first.Start, last.End);
         }
     }
 
-    public TextLocation Location => new(text, Span);
+    /// <summary>
+    /// Gets the location of this syntax node in the source text.
+    /// </summary>
+    public TextLocation Location => new(_text, Span);
 
-    public IEnumerable<SyntaxNode> GetChildren()
-    {
-        if (_children == null)
-        {
-            List<SyntaxNode> children = [];
+    /// <summary>
+    /// Gets an immutable array of child syntax nodes.
+    /// </summary>
+    /// <remarks>
+    /// The array is created from a lazy-loaded collection to ensure thread safety and immutability
+    /// after the first access.
+    /// </remarks>
+    public ImmutableArray<SyntaxNode> Children => _children.Value;
 
-            var properties = GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance);
+    /// <summary>
+    /// When implemented in a derived class, retrieves the child syntax nodes of this node.
+    /// </summary>
+    /// <returns>
+    /// An enumerable collection of child <see cref="SyntaxNode"/> instances.
+    /// </returns>
+    protected abstract IEnumerable<SyntaxNode> GetChildren();
 
-            foreach (var property in properties)
-            {
-                if (typeof(SyntaxNode).IsAssignableFrom(property.PropertyType)
-                    && property.GetValue(this) is SyntaxNode nodeChild)
-                {
-                    children.Add(nodeChild);
-                }
-                else if (typeof(IEnumerable<SyntaxNode>).IsAssignableFrom(property.PropertyType)
-                         && property.GetValue(this) is IEnumerable<SyntaxNode> nodeChildren)
-                {
-                    foreach (var child in nodeChildren.Where(static child => child != null))
-                    {
-                        children.Add(child);
-                    }
-                }
-            }
-
-            _children = children;
-        }
-
-        return _children;
-    }
-
+    /// <summary>
+    /// Writes a formatted representation of this syntax node and its subtree to the specified <see cref="TextWriter"/>.
+    /// </summary>
+    /// <param name="textWriter">The writer to output the tree to.</param>
     public void WriteTo(TextWriter textWriter)
     {
         PrintTree(textWriter, this);
         textWriter.WriteLine();
     }
 
+    /// <summary>
+    /// Recursively prints the syntax tree structure to the specified <see cref="TextWriter"/>.
+    /// </summary>
+    /// <param name="textWriter">The writer to output the tree to.</param>
+    /// <param name="node">The current <see cref="SyntaxNode"/> being printed.</param>
+    /// <param name="indent">The indentation string for formatting the tree structure.</param>
     private static void PrintTree(TextWriter textWriter, SyntaxNode node, string indent = "")
     {
         var isToConsole = textWriter == Console.Out;
@@ -105,18 +124,25 @@ internal abstract class SyntaxNode(SourceText text)
         indent = indent.Replace("├──", "│  ");
         indent += "├── ";
 
-        IEnumerable<SyntaxNode> children = node.GetChildren();
-        for (int i = 0; i < children.Count(); i++)
+        var children = node.Children;
+        for (int i = 0; i < children.Length; i++)
         {
-            if (i == children.Count() - 1)
+            var childIndent = indent;
+            if (i == children.Length - 1)
             {
-                indent = indent.Replace("├──", "└──");
+                childIndent = indent.Replace("├──", "└──");
             }
 
-            PrintTree(textWriter, children.ElementAt(i), indent);
+            PrintTree(textWriter, children[i], childIndent);
         }
     }
 
+    /// <summary>
+    /// Returns a string representation of the syntax tree rooted at this node.
+    /// </summary>
+    /// <returns>
+    /// A string containing the formatted syntax tree.
+    /// </returns>
     public override string ToString()
     {
         using var stringWriter = new StringWriter();

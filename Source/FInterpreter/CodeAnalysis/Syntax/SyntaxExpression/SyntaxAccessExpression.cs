@@ -11,4 +11,11 @@ internal sealed class SyntaxAccessExpression(SourceText text, ImmutableArray<Syn
 
     public ImmutableArray<SyntaxDotSet> DotSets { get; } = dotSets;
     public SyntaxExpression MemberExpression { get; set; } = memberExpression;
+
+    protected override IEnumerable<SyntaxNode> GetChildren()
+    {
+        foreach (var dotSet in DotSets)
+            yield return dotSet;
+        yield return MemberExpression;
+    }
 }

@@ -81,6 +81,33 @@ public class DiagnosticTest
 
         AssertDiagnostics(text, diagnostics);
     }
+
+    [Fact]
+    internal void Parser_AccessExpression_InvalidMemberExpression()
+    {
+        var text = @"
+            class Point(x: int, y: int) 
+            {
+                export X: int = x;
+                export Y: int = y;
+
+                export function Distance(other: Point): double
+                {
+                    return (((x - other.x) ^ 2) + ((y - other.y) ^ 2)) ^ 0.5;
+                }
+            }
+
+            let point: Point = new Point(2, 2);
+            Print(point‹.10›‹.2›.X);
+        ";
+
+        var diagnostics = @$"
+            Unexpected token <DoubleToken>. Expected <CommaToken>.
+            Unexpected token <DoubleToken>. Expected <CommaToken>.
+        ";
+
+        AssertDiagnostics(text, diagnostics);
+    }
     #endregion Parser
 
     #region Variable Declaration
@@ -1544,32 +1571,6 @@ public class DiagnosticTest
 
             let point: Point = new Point(2, 2);
             Print(point.‹""Y""›.X);
-        ";
-
-        var diagnostics = @$"
-            Invalid member expression.
-        ";
-
-        AssertDiagnostics(text, diagnostics);
-    }
-
-    [Fact]
-    internal void Binder_AccessExpression_InvalidMemberExpression3()
-    {
-        var text = @"
-            class Point(x: int, y: int) 
-            {
-                export X: int = x;
-                export Y: int = y;
-
-                export function Distance(other: Point): double
-                {
-                    return (((x - other.x) ^ 2) + ((y - other.y) ^ 2)) ^ 0.5;
-                }
-            }
-
-            let point: Point = new Point(2, 2);
-            Print(point.‹10.2›.X);
         ";
 
         var diagnostics = @$"

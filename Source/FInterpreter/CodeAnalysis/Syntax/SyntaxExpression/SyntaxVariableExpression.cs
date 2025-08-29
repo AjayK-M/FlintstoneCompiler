@@ -11,4 +11,11 @@ internal sealed class SyntaxVariableExpression(SourceText text, SyntaxToken iden
 
     public SyntaxToken IdentifierToken { get; } = identifierToken;
     public ImmutableArray<SyntaxIndexSet> IndexSets { get; } = indexSets;
+
+    protected override IEnumerable<SyntaxNode> GetChildren()
+    {
+        yield return IdentifierToken;
+        foreach (var indexSet in IndexSets)
+            yield return indexSet;
+    }
 }

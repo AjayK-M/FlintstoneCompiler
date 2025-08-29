@@ -4,7 +4,7 @@ internal static class SyntaxFacts
 {
     public static IEnumerable<SyntaxKind> GetUnaryOperatorKinds()
     {
-        var syntaxKinds = (SyntaxKind[])Enum.GetValues(typeof(SyntaxKind));
+        var syntaxKinds = Enum.GetValues<SyntaxKind>();
 
         foreach (var syntaxKind in syntaxKinds)
         {
@@ -26,7 +26,7 @@ internal static class SyntaxFacts
 
     public static IEnumerable<SyntaxKind> GetBinaryOperatorKinds()
     {
-        var syntaxKinds = (SyntaxKind[])Enum.GetValues(typeof(SyntaxKind));
+        var syntaxKinds = Enum.GetValues<SyntaxKind>();
 
         foreach (var syntaxKind in syntaxKinds)
         {

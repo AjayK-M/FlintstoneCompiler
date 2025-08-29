@@ -29,4 +29,10 @@ internal sealed class SyntaxRootComponent(SourceText text, ImmutableArray<Syntax
     {
         return [.. Components.OfType<SyntaxImportComponent>()];
     }
+
+    protected override IEnumerable<SyntaxNode> GetChildren()
+    {
+        foreach (var component in Components)
+            yield return component;
+    }
 }

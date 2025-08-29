@@ -12,4 +12,13 @@ internal sealed class SyntaxTypeSet(SourceText text, SyntaxToken identifierToken
     public SyntaxToken IdentifierToken { get; } = identifierToken;
     public ImmutableArray<SyntaxToken> OpenSquareBracketTokens { get; } = openSquareBracketTokens;
     public ImmutableArray<SyntaxToken> CloseSquareBracketTokens { get; } = closeSquareBracketTokens;
+
+    protected override IEnumerable<SyntaxNode> GetChildren()
+    {
+        yield return IdentifierToken;
+        foreach (var openSquareBracketToken in OpenSquareBracketTokens)
+            yield return openSquareBracketToken;
+        foreach (var closeSquareBracketToken in CloseSquareBracketTokens)
+            yield return closeSquareBracketToken;
+    }
 }

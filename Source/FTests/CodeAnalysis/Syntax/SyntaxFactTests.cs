@@ -24,7 +24,7 @@ public class SyntaxFactTests
 
     public static IEnumerable<object[]> GetSyntaxKindData()
     {
-        var syntaxKinds = (SyntaxKind[])Enum.GetValues(typeof(SyntaxKind));
+        var syntaxKinds = Enum.GetValues<SyntaxKind>();
         foreach (var syntaxKind in syntaxKinds)
         {
             if (SyntaxFacts.IsCompound(syntaxKind))

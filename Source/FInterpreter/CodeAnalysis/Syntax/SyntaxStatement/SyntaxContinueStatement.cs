@@ -9,4 +9,10 @@ internal sealed class SyntaxContinueStatement(SourceText text, SyntaxToken conti
 
     public SyntaxToken ContinueKeyword { get; } = continueKeyword;
     public SyntaxToken EndOfLineToken { get; } = endOfLineToken;
+
+    protected override IEnumerable<SyntaxNode> GetChildren()
+    {
+        yield return ContinueKeyword;
+        yield return EndOfLineToken;
+    }
 }

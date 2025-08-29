@@ -13,7 +13,7 @@ internal sealed class Scope
 
     static Scope()
     {
-        _reservedWords.AddRange(Enum.GetValues(typeof(SyntaxKind)).Cast<SyntaxKind>()
+        _reservedWords.AddRange(Enum.GetValues<SyntaxKind>().Cast<SyntaxKind>()
                                     .Where(static k => SyntaxFacts.IsKeyword(k))
                                     .Select(static k => SyntaxFacts.GetText(k)
                                     ?? throw new Exception("Could not get keyword text.")));
@@ -442,7 +442,7 @@ internal sealed class Scope
                 break;
             default:
                 {
-                    var childStatements = statement.GetChildren().OfType<SyntaxStatement>();
+                    var childStatements = statement.Children.OfType<SyntaxStatement>();
                     foreach (var childStatement in childStatements)
                     {
                         CreateStatementScope(childStatement);

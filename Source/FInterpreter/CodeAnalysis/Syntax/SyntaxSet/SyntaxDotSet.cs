@@ -9,4 +9,10 @@ internal sealed class SyntaxDotSet(SourceText text, SyntaxExpression expression,
 
     public SyntaxExpression Expression { get; } = expression;
     public SyntaxToken PeriodToken { get; } = periodToken;
+
+    protected override IEnumerable<SyntaxNode> GetChildren()
+    {
+        yield return Expression;
+        yield return PeriodToken;
+    }
 }

@@ -8,4 +8,9 @@ internal sealed class SyntaxStatementComponent(SourceText text, SyntaxStatement 
     public override SyntaxKind Kind => SyntaxKind.StatementComponent;
 
     public SyntaxStatement Statement { get; } = statement;
+
+    protected override IEnumerable<SyntaxNode> GetChildren()
+    {
+        yield return Statement;
+    }
 }

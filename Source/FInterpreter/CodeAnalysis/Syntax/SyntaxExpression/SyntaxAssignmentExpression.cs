@@ -11,4 +11,11 @@ internal sealed class SyntaxAssignmentExpression(SourceText text, SyntaxExpressi
     public SyntaxExpression VariableExpression { get; } = variableExpression;
     public SyntaxToken EqualsToken { get; } = equalsToken;
     public SyntaxExpression SourceExpression { get; } = sourceExpression;
+
+    protected override IEnumerable<SyntaxNode> GetChildren()
+    {
+        yield return VariableExpression;
+        yield return EqualsToken;
+        yield return SourceExpression;
+    }
 }

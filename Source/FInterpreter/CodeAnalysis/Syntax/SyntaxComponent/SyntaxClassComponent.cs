@@ -19,4 +19,19 @@ internal sealed class SyntaxClassComponent(SourceText text, SyntaxToken? exportT
     public SyntaxToken OpenBraceToken { get; } = openBraceToken;
     public SyntaxRootComponent Root { get; } = root;
     public SyntaxToken CloseBraceToken { get; } = closeBraceToken;
+
+    protected override IEnumerable<SyntaxNode> GetChildren()
+    {
+        if (ExportToken is not null)
+            yield return ExportToken;
+        yield return ClassKeyword;
+        yield return IdentifierToken;
+        yield return OpenParenthesisToken;
+        foreach (var parameterSet in ParameterSets)
+            yield return parameterSet;
+        yield return CloseParenthesisToken;
+        yield return OpenBraceToken;
+        yield return Root;
+        yield return CloseBraceToken;
+    }
 }

@@ -35,7 +35,7 @@ internal sealed class AssertingEnumerator(SyntaxNode node)
             var currentNode = stack.Pop();
             yield return currentNode;
 
-            foreach (var childNode in currentNode.GetChildren().Reverse())
+            foreach (var childNode in currentNode.Children.Reverse())
             {
                 stack.Push(childNode);
             }

@@ -15,6 +15,10 @@ internal sealed class Lexer(SourceText text)
 
     private char Current => Peek(0);
     private char Lookahead => Peek(1);
+
+    /// <summary>
+    /// Gets the diagnostic bag containing lexer errors and warnings.
+    /// </summary>
     public DiagnosticBag Diagnostics { get; } = new();
 
     private char Peek(int offset)
@@ -31,182 +35,19 @@ internal sealed class Lexer(SourceText text)
         return current;
     }
 
+    /// <summary>
+    /// Lexes the next token from the source text.
+    /// </summary>
+    /// <returns>
+    /// The next <see cref="SyntaxToken"/> found in the source text.
+    /// </returns>
     public SyntaxToken Lex()
     {
         _start = _position;
         _kind = SyntaxKind.BadToken;
         _value = null;
 
-        switch (Current)
-        {
-            case '\0':
-                _kind = SyntaxKind.EndOfFileToken;
-                Next();
-                break;
-            case ';':
-                _kind = SyntaxKind.EndOfLineToken;
-                Next();
-                break;
-            case '+':
-                _kind = SyntaxKind.PlusToken;
-                Next();
-                break;
-            case '-':
-                _kind = SyntaxKind.MinusToken;
-                Next();
-                break;
-            case '*':
-                _kind = SyntaxKind.StarToken;
-                Next();
-                break;
-            case '/':
-                _kind = SyntaxKind.ForwardSlashToken;
-                Next();
-                break;
-            case '%':
-                _kind = SyntaxKind.PercentageToken;
-                Next();
-                break;
-            case '(':
-                _kind = SyntaxKind.OpenParenthesisToken;
-                Next();
-                break;
-            case ')':
-                _kind = SyntaxKind.CloseParenthesisToken;
-                Next();
-                break;
-            case '{':
-                _kind = SyntaxKind.OpenBraceToken;
-                Next();
-                break;
-            case '}':
-                _kind = SyntaxKind.CloseBraceToken;
-                Next();
-                break;
-            case '[':
-                _kind = SyntaxKind.OpenSquareBracketToken;
-                Next();
-                break;
-            case ']':
-                _kind = SyntaxKind.CloseSquareBracketToken;
-                Next();
-                break;
-            case ':':
-                _kind = SyntaxKind.ColonToken;
-                Next();
-                break;
-            case ',':
-                _kind = SyntaxKind.CommaToken;
-                Next();
-                break;
-            case '~':
-                _kind = SyntaxKind.TildeToken;
-                Next();
-                break;
-            case '^':
-                _kind = SyntaxKind.CaretToken;
-                Next();
-                break;
-            case '&':
-                if (Lookahead == '&')
-                {
-                    _kind = SyntaxKind.AmpersandAmpersandToken;
-                    Next(2);
-                }
-                else
-                {
-                    _kind = SyntaxKind.AmpersandToken;
-                    Next();
-                }
-                break;
-            case '|':
-                if (Lookahead == '|')
-                {
-                    _kind = SyntaxKind.PipePipeToken;
-                    Next(2);
-                }
-                else
-                {
-                    _kind = SyntaxKind.PipeToken;
-                    Next();
-                }
-                break;
-            case '=':
-                if (Lookahead == '=')
-                {
-                    _kind = SyntaxKind.EqualsEqualsToken;
-                    Next(2);
-                }
-                else
-                {
-                    _kind = SyntaxKind.EqualsToken;
-                    Next();
-                }
-                break;
-            case '!':
-                if (Lookahead == '=')
-                {
-                    _kind = SyntaxKind.BangEqualsToken;
-                    Next(2);
-                }
-                else
-                {
-                    _kind = SyntaxKind.BangToken;
-                    Next();
-                }
-                break;
-            case '<':
-                if (Lookahead == '=')
-                {
-                    _kind = SyntaxKind.LessThanOrEqualToToken;
-                    Next(2);
-                }
-                else
-                {
-                    _kind = SyntaxKind.LessThanToken;
-                    Next();
-                }
-                break;
-            case '>':
-                if (Lookahead == '=')
-                {
-                    _kind = SyntaxKind.GreaterThanOrEqualToToken;
-                    Next(2);
-                }
-                else
-                {
-                    _kind = SyntaxKind.GreaterThanToken;
-                    Next();
-                }
-                break;
-            case '.':
-                _kind = SyntaxKind.PeriodToken;
-                Next();
-                break;
-            case '"':
-                ReadString();
-                break;
-            default:
-                if (char.IsWhiteSpace(Current))
-                {
-                    ReadWhitespace();
-                }
-                else if (char.IsDigit(Current))
-                {
-                    ReadNumber();
-                }
-                else if (char.IsLetter(Current))
-                {
-                    ReadIdentifierOrKeyword();
-                }
-                else
-                {
-                    var location = new TextLocation(_text, _position, 1);
-                    Diagnostics.ReportBadCharacter(location, Current);
-                    Next();
-                }
-                break;
-        }
+        ReadToken();
 
         var text = SyntaxFacts.GetText(_kind);
         if (_kind is SyntaxKind.EndOfFileToken)
@@ -219,6 +60,106 @@ internal sealed class Lexer(SourceText text)
         }
 
         return new SyntaxToken(_text, _kind, _start, text, _value);
+    }
+
+    private void ReadToken()
+    {
+        // Single-character tokens
+        switch (Current)
+        {
+            case '\0': _kind = SyntaxKind.EndOfFileToken; Next(); return;
+            case ';': _kind = SyntaxKind.EndOfLineToken; Next(); return;
+            case '+': _kind = SyntaxKind.PlusToken; Next(); return;
+            case '-': _kind = SyntaxKind.MinusToken; Next(); return;
+            case '*': _kind = SyntaxKind.StarToken; Next(); return;
+            case '/': _kind = SyntaxKind.ForwardSlashToken; Next(); return;
+            case '%': _kind = SyntaxKind.PercentageToken; Next(); return;
+            case '(': _kind = SyntaxKind.OpenParenthesisToken; Next(); return;
+            case ')': _kind = SyntaxKind.CloseParenthesisToken; Next(); return;
+            case '{': _kind = SyntaxKind.OpenBraceToken; Next(); return;
+            case '}': _kind = SyntaxKind.CloseBraceToken; Next(); return;
+            case '[': _kind = SyntaxKind.OpenSquareBracketToken; Next(); return;
+            case ']': _kind = SyntaxKind.CloseSquareBracketToken; Next(); return;
+            case ':': _kind = SyntaxKind.ColonToken; Next(); return;
+            case ',': _kind = SyntaxKind.CommaToken; Next(); return;
+            case '~': _kind = SyntaxKind.TildeToken; Next(); return;
+            case '^': _kind = SyntaxKind.CaretToken; Next(); return;
+        }
+
+        // Two-character tokens
+        if (Current == '&' && Lookahead == '&')
+        {
+            _kind = SyntaxKind.AmpersandAmpersandToken;
+            Next(2);
+            return;
+        }
+        if (Current == '|' && Lookahead == '|')
+        {
+            _kind = SyntaxKind.PipePipeToken;
+            Next(2);
+            return;
+        }
+        if (Current == '=' && Lookahead == '=')
+        {
+            _kind = SyntaxKind.EqualsEqualsToken;
+            Next(2);
+            return;
+        }
+        if (Current == '!' && Lookahead == '=')
+        {
+            _kind = SyntaxKind.BangEqualsToken;
+            Next(2);
+            return;
+        }
+        if (Current == '<' && Lookahead == '=')
+        {
+            _kind = SyntaxKind.LessThanOrEqualToToken;
+            Next(2);
+            return;
+        }
+        if (Current == '>' && Lookahead == '=')
+        {
+            _kind = SyntaxKind.GreaterThanOrEqualToToken;
+            Next(2);
+            return;
+        }
+
+        // Numbers (integer and double)
+        if (char.IsDigit(Current) || (Current == '.' && char.IsDigit(Lookahead)))
+        {
+            ReadNumber();
+            return;
+        }
+
+        // Single-character tokens that can also be part of two-character tokens or numbers
+        switch (Current)
+        {
+            case '&': _kind = SyntaxKind.AmpersandToken; Next(); return;
+            case '|': _kind = SyntaxKind.PipeToken; Next(); return;
+            case '=': _kind = SyntaxKind.EqualsToken; Next(); return;
+            case '!': _kind = SyntaxKind.BangToken; Next(); return;
+            case '<': _kind = SyntaxKind.LessThanToken; Next(); return;
+            case '>': _kind = SyntaxKind.GreaterThanToken; Next(); return;
+            case '.': _kind = SyntaxKind.PeriodToken; Next(); return;
+            case '"': ReadString(); return;
+        }
+
+        // Identifiers and keywords
+        if (char.IsWhiteSpace(Current))
+        {
+            ReadWhitespace();
+            return;
+        }
+        if (char.IsLetter(Current))
+        {
+            ReadIdentifierOrKeyword();
+            return;
+        }
+
+        // Bad token
+        var location = new TextLocation(_text, _position, 1);
+        Diagnostics.ReportBadCharacter(location, Current);
+        Next();
     }
 
     private void ReadWhitespace()
@@ -311,17 +252,32 @@ internal sealed class Lexer(SourceText text)
                 case '\n':
                     Diagnostics.ReportUnterminatedString(new TextLocation(_text, _start, 1));
                     done = true;
-
                     break;
                 case '"':
                     Next();
                     done = true;
-
+                    break;
+                case '\\':
+                    Next();
+                    switch (Current)
+                    {
+                        case 'n': stringBuilder.Append('\n'); Next(); break;
+                        case 'r': stringBuilder.Append('\r'); Next(); break;
+                        case 't': stringBuilder.Append('\t'); Next(); break;
+                        case '\\': stringBuilder.Append('\\'); Next(); break;
+                        case '"': stringBuilder.Append('\"'); Next(); break;
+                        case '0': stringBuilder.Append('\0'); Next(); break;
+                        default:
+                            // Unknown escape, treat as literal
+                            stringBuilder.Append('\\');
+                            if (Current != '\0') stringBuilder.Append(Current);
+                            Next();
+                            break;
+                    }
                     break;
                 default:
                     stringBuilder.Append(Current);
                     Next();
-
                     break;
             }
         }

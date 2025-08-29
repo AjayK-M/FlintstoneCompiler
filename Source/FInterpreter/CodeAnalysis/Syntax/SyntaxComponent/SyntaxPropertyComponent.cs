@@ -16,4 +16,17 @@ internal sealed class SyntaxPropertyComponent(SourceText text, SyntaxToken expor
     public SyntaxToken EqualsToken { get; } = equalsToken;
     public SyntaxExpression SourceExpression { get; } = sourceExpression;
     public SyntaxToken EndOfLineToken { get; } = endOfLineToken;
+
+    protected override IEnumerable<SyntaxNode> GetChildren()
+    {
+        yield return ExportToken;
+        yield return IdentifierToken;
+        if (ColonToken is not null)
+            yield return ColonToken;
+        if (TypeSet is not null)
+            yield return TypeSet;
+        yield return EqualsToken;
+        yield return SourceExpression;
+        yield return EndOfLineToken;
+    }
 }

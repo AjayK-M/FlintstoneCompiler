@@ -20,4 +20,21 @@ internal sealed class SyntaxFunctionComponent(SourceText text, SyntaxToken? expo
     public SyntaxToken? ColonToken { get; } = colonToken;
     public SyntaxTypeSet? TypeSet { get; } = typeSet;
     public SyntaxStatement BodyStatement { get; } = bodyStatement;
+
+    protected override IEnumerable<SyntaxNode> GetChildren()
+    {
+        if (ExportToken is not null)
+            yield return ExportToken;
+        yield return FunctionKeyword;
+        yield return IdentifierToken;
+        yield return OpenParenthesisToken;
+        foreach (var parameterSet in ParameterSets)
+            yield return parameterSet;
+        yield return CloseParenthesisToken;
+        if (ColonToken is not null)
+            yield return ColonToken;
+        if (TypeSet is not null)
+            yield return TypeSet;
+        yield return BodyStatement;
+    }
 }

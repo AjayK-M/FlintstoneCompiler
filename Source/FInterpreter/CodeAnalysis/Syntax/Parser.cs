@@ -10,6 +10,10 @@ internal sealed class Parser
     private readonly SyntaxToken[] _tokens;
     private int _position;
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="Parser"/> class with the specified source text.
+    /// </summary>
+    /// <param name="text">The source text to parse.</param>
     public Parser(SourceText text)
     {
         _text = text;
@@ -33,6 +37,10 @@ internal sealed class Parser
     }
 
     private SyntaxToken Current => Peek(0);
+
+    /// <summary>
+    /// Gets the diagnostic bag containing parsing errors and warnings.
+    /// </summary>
     public DiagnosticBag Diagnostics { get; } = new();
 
     private SyntaxToken Peek(int offset)
@@ -64,6 +72,10 @@ internal sealed class Parser
         return Current.Kind == kind ? NextToken() : null;
     }
 
+    /// <summary>
+    /// Parses the source text and returns the root syntax component.
+    /// </summary>
+    /// <returns>The root syntax component representing the parsed source.</returns>
     public SyntaxRootComponent Parse()
     {
         var components = ParseRoot();
@@ -440,8 +452,7 @@ internal sealed class Parser
 
             if (leftExpression is SyntaxAccessExpression syntaxAccessExpression)
             {
-                var assignmentExpression = new SyntaxAssignmentExpression(_text, syntaxAccessExpression.MemberExpression,
-                    equalsToken, rightExpression);
+                var assignmentExpression = new SyntaxAssignmentExpression(_text, syntaxAccessExpression.MemberExpression, equalsToken, rightExpression);
 
                 syntaxAccessExpression.MemberExpression = assignmentExpression;
                 leftExpression = syntaxAccessExpression;
@@ -501,7 +512,7 @@ internal sealed class Parser
     private SyntaxArrayExpression ParseArrayExpression()
     {
         var openSquareBracketToken = MatchToken(SyntaxKind.OpenSquareBracketToken);
-        var arraySets = ParseArray();
+        var arraySets = ParseArraySets();
         var closeSquareBracketToken = MatchToken(SyntaxKind.CloseSquareBracketToken);
 
         return new SyntaxArrayExpression(_text, openSquareBracketToken, arraySets, closeSquareBracketToken);
@@ -635,7 +646,7 @@ internal sealed class Parser
             closeSquareBracketTokens.ToImmutableArray());
     }
 
-    private ImmutableArray<SyntaxArraySet> ParseArray()
+    private ImmutableArray<SyntaxArraySet> ParseArraySets()
     {
         var arraySets = ImmutableArray.CreateBuilder<SyntaxArraySet>();
         while (Current.Kind is not SyntaxKind.CloseSquareBracketToken and not SyntaxKind.EndOfLineToken)

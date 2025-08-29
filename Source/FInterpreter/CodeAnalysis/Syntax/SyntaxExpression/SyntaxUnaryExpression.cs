@@ -9,4 +9,10 @@ internal sealed class SyntaxUnaryExpression(SourceText text, SyntaxToken operato
 
     public SyntaxToken OperatorToken { get; } = operatorToken;
     public SyntaxExpression Operand { get; } = operand;
+
+    protected override IEnumerable<SyntaxNode> GetChildren()
+    {
+        yield return OperatorToken;
+        yield return Operand;
+    }
 }

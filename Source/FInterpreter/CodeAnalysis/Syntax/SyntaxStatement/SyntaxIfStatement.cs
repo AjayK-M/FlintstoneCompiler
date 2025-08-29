@@ -11,4 +11,12 @@ internal sealed class SyntaxIfStatement(SourceText text, ImmutableArray<SyntaxCo
 
     public ImmutableArray<SyntaxConditionSet> ConditionSets { get; } = conditionSets;
     public ImmutableArray<SyntaxStatement> BodyStatements { get; } = bodyStatements;
+
+    protected override IEnumerable<SyntaxNode> GetChildren()
+    {
+        foreach (var conditionSet in ConditionSets)
+            yield return conditionSet;
+        foreach (var bodyStatement in BodyStatements)
+            yield return bodyStatement;
+    }
 }
