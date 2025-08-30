@@ -15,7 +15,7 @@ internal class PrintFunction : FunctionSymbol, IBuiltInFunction
     {
         if (arguments.Length != _parameters.Length)
         {
-            var parameterCountError = 
+            var parameterCountError =
                 @$"Function '{Name}' requires [{_parameters.Length}] 
                 parameter(s) but was called with [{arguments.Length}] argument(s).";
             throw new Exception(parameterCountError);

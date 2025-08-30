@@ -11,12 +11,12 @@ internal class TypeSymbol(string name) : Symbol(name)
         var type = value.GetType();
         return type == typeof(bool)
             ? BuiltInTypes.Bool
-            : type == typeof(int) 
+            : type == typeof(int)
             ? BuiltInTypes.Int
             : type == typeof(double)
             ? BuiltInTypes.Double
-            : type == typeof(string) 
-            ? BuiltInTypes.String 
+            : type == typeof(string)
+            ? BuiltInTypes.String
             : BuiltInTypes.Any;
     }
 

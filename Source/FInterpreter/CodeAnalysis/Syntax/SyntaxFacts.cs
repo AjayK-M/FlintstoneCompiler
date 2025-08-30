@@ -154,7 +154,8 @@ internal static class SyntaxFacts
     /// <summary>
     /// Gets the textual representation of a <see cref="SyntaxKind"/>, or null if none exists.
     /// </summary>
-    public static string? GetText(SyntaxKind kind) => NameLookup.TryGetValue(kind, out var text) ? text : null;
+    public static string? GetText(SyntaxKind kind) =>
+        NameLookup.TryGetValue(kind, out var text) ? text != "\0" ? text : null : null;
 
     /// <summary>
     /// Determines whether the specified <see cref="SyntaxKind"/> is an operator.

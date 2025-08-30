@@ -15,17 +15,17 @@ internal class RandomFunction : FunctionSymbol, IBuiltInFunction
 
     public dynamic? Invoke(ImmutableArray<object> arguments)
     {
-        var parameterCountError = 
+        var parameterCountError =
             @$"Function '{Name}' requires [{_parameters.Length}] 
             parameter(s) but was called with [{arguments.Length}] argument(s).";
 
-        var parameterTypeError = 
-            $"Parameter 'max' expects an argument of type <{BuiltInTypes.Int}>." ;
+        var parameterTypeError =
+            $"Parameter 'max' expects an argument of type <{BuiltInTypes.Int}>.";
 
         return arguments.Length != _parameters.Length
             ? throw new Exception(parameterCountError)
-            : arguments.First() is not int max 
-            ? throw new Exception(parameterTypeError) 
+            : arguments.First() is not int max
+            ? throw new Exception(parameterTypeError)
             : (dynamic)_random.Next(max);
     }
 }

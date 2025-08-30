@@ -210,7 +210,7 @@ public class LexerTest
                     foreach (var (separatorKind, separatorText) in GetSeparators())
                     {
                         yield return new SeparatedSyntaxTokenPair(syntaxKind1, text1, separatorKind, separatorText,
-                                                                  syntaxKind2, text2);
+                          syntaxKind2, text2);
                     }
                 }
             }
