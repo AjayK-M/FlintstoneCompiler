@@ -5,6 +5,9 @@ using FInterpreter.CodeAnalysis.Text;
 
 namespace FInterpreter.CodeAnalysis.Syntax;
 
+/// <summary>
+/// Lexical analyzer for Flintstone source text.
+/// </summary>
 internal sealed class Lexer(SourceText text)
 {
     private readonly SourceText _text = text;
@@ -21,17 +24,22 @@ internal sealed class Lexer(SourceText text)
     /// </summary>
     public DiagnosticBag Diagnostics { get; } = new();
 
+    /// <summary>
+    /// Peeks a character at the specified offset from the current position.
+    /// </summary>
     private char Peek(int offset)
     {
         int index = _position + offset;
         return index >= _text.Length ? '\0' : _text[index];
     }
 
+    /// <summary>
+    /// Advances the position by the specified offset and returns the previous position.
+    /// </summary>
     private int Next(int offset = 1)
     {
         int current = _position;
         _position += offset;
-
         return current;
     }
 
@@ -51,100 +59,24 @@ internal sealed class Lexer(SourceText text)
 
         var text = SyntaxFacts.GetText(_kind);
         if (_kind is SyntaxKind.EndOfFileToken)
-        {
             text ??= "";
-        }
         else
-        {
             text ??= (_text.ToString(_start, _position - _start));
-        }
 
         return new SyntaxToken(_text, _kind, _start, text, _value);
     }
 
+    /// <summary>
+    /// Reads the next token from the source text and sets kind/value.
+    /// </summary>
     private void ReadToken()
     {
-        // Single-character tokens
-        switch (Current)
-        {
-            case '\0': _kind = SyntaxKind.EndOfFileToken; Next(); return;
-            case ';': _kind = SyntaxKind.EndOfLineToken; Next(); return;
-            case '+': _kind = SyntaxKind.PlusToken; Next(); return;
-            case '-': _kind = SyntaxKind.MinusToken; Next(); return;
-            case '*': _kind = SyntaxKind.StarToken; Next(); return;
-            case '/': _kind = SyntaxKind.ForwardSlashToken; Next(); return;
-            case '%': _kind = SyntaxKind.PercentageToken; Next(); return;
-            case '(': _kind = SyntaxKind.OpenParenthesisToken; Next(); return;
-            case ')': _kind = SyntaxKind.CloseParenthesisToken; Next(); return;
-            case '{': _kind = SyntaxKind.OpenBraceToken; Next(); return;
-            case '}': _kind = SyntaxKind.CloseBraceToken; Next(); return;
-            case '[': _kind = SyntaxKind.OpenSquareBracketToken; Next(); return;
-            case ']': _kind = SyntaxKind.CloseSquareBracketToken; Next(); return;
-            case ':': _kind = SyntaxKind.ColonToken; Next(); return;
-            case ',': _kind = SyntaxKind.CommaToken; Next(); return;
-            case '~': _kind = SyntaxKind.TildeToken; Next(); return;
-            case '^': _kind = SyntaxKind.CaretToken; Next(); return;
-        }
-
-        // Two-character tokens
-        if (Current == '&' && Lookahead == '&')
-        {
-            _kind = SyntaxKind.AmpersandAmpersandToken;
-            Next(2);
-            return;
-        }
-        if (Current == '|' && Lookahead == '|')
-        {
-            _kind = SyntaxKind.PipePipeToken;
-            Next(2);
-            return;
-        }
-        if (Current == '=' && Lookahead == '=')
-        {
-            _kind = SyntaxKind.EqualsEqualsToken;
-            Next(2);
-            return;
-        }
-        if (Current == '!' && Lookahead == '=')
-        {
-            _kind = SyntaxKind.BangEqualsToken;
-            Next(2);
-            return;
-        }
-        if (Current == '<' && Lookahead == '=')
-        {
-            _kind = SyntaxKind.LessThanOrEqualToToken;
-            Next(2);
-            return;
-        }
-        if (Current == '>' && Lookahead == '=')
-        {
-            _kind = SyntaxKind.GreaterThanOrEqualToToken;
-            Next(2);
-            return;
-        }
-
-        // Numbers (integer and double)
+        // Number, whitespace, identifier/keyword or string
         if (char.IsDigit(Current) || (Current == '.' && char.IsDigit(Lookahead)))
         {
             ReadNumber();
             return;
         }
-
-        // Single-character tokens that can also be part of two-character tokens or numbers
-        switch (Current)
-        {
-            case '&': _kind = SyntaxKind.AmpersandToken; Next(); return;
-            case '|': _kind = SyntaxKind.PipeToken; Next(); return;
-            case '=': _kind = SyntaxKind.EqualsToken; Next(); return;
-            case '!': _kind = SyntaxKind.BangToken; Next(); return;
-            case '<': _kind = SyntaxKind.LessThanToken; Next(); return;
-            case '>': _kind = SyntaxKind.GreaterThanToken; Next(); return;
-            case '.': _kind = SyntaxKind.PeriodToken; Next(); return;
-            case '"': ReadString(); return;
-        }
-
-        // Identifiers and keywords
         if (char.IsWhiteSpace(Current))
         {
             ReadWhitespace();
@@ -155,6 +87,33 @@ internal sealed class Lexer(SourceText text)
             ReadIdentifierOrKeyword();
             return;
         }
+        if (Current == '"')
+        {
+            ReadString();
+            return;
+        }
+
+        // Multi-character tokens
+        if (Lookahead != '\0')
+        {
+            foreach (var token in SyntaxFacts.MultiCharTokens)
+            {
+                if (token.Key[0] == Current && token.Key[1] == Lookahead)
+                {
+                    _kind = token.Value;
+                    Next(2);
+                    return;
+                }
+            }
+        }
+
+        // Single-character tokens
+        if (SyntaxFacts.SingleCharTokens.TryGetValue(Current, out var singleCharKind))
+        {
+            _kind = singleCharKind;
+            Next();
+            return;
+        }
 
         // Bad token
         var location = new TextLocation(_text, _position, 1);
@@ -162,16 +121,20 @@ internal sealed class Lexer(SourceText text)
         Next();
     }
 
+    /// <summary>
+    /// Reads a sequence of whitespace characters.
+    /// </summary>
     private void ReadWhitespace()
     {
         while (char.IsWhiteSpace(Current))
-        {
             Next();
-        }
 
         _kind = SyntaxKind.WhitespaceToken;
     }
 
+    /// <summary>
+    /// Reads a number token (integer or double).
+    /// </summary>
     private void ReadNumber()
     {
         var isDouble = false;
@@ -192,9 +155,7 @@ internal sealed class Lexer(SourceText text)
         if (!isDouble)
         {
             if (!int.TryParse(text, out var value))
-            {
                 Diagnostics.ReportInvalidValue(location, text, BuiltInTypes.Int.Name);
-            }
             else
             {
                 _kind = SyntaxKind.IntegerToken;
@@ -203,10 +164,8 @@ internal sealed class Lexer(SourceText text)
         }
         else
         {
-            if (text.Last() == '.' || !double.TryParse(text, out var value))
-            {
+            if (text.EndsWith('.') || !double.TryParse(text, out var value))
                 Diagnostics.ReportInvalidValue(location, text, BuiltInTypes.Double.Name);
-            }
             else
             {
                 _kind = SyntaxKind.DoubleToken;
@@ -217,26 +176,32 @@ internal sealed class Lexer(SourceText text)
         void LoopDigits()
         {
             while (char.IsDigit(Current))
-            {
                 Next();
-            }
         }
     }
 
+    /// <summary>
+    /// Reads an identifier or keyword token.
+    /// </summary>
     private void ReadIdentifierOrKeyword()
     {
-        while (char.IsLetterOrDigit(Current) || Current.Equals('_'))
-        {
+        while (char.IsLetterOrDigit(Current) || Current == '_')
             Next();
-        }
 
         var length = _position - _start;
         var text = _text.ToString(_start, length);
 
-        _kind = SyntaxFacts.GetKeywordKind(text);
+        if (SyntaxFacts.Keywords.TryGetValue(text, out var kind))
+            _kind = kind;
+        else
+            _kind = SyntaxKind.IdentifierToken;
+
         _value = text;
     }
 
+    /// <summary>
+    /// Reads a string token, handling escape sequences.
+    /// </summary>
     private void ReadString()
     {
         Next();
@@ -259,21 +224,7 @@ internal sealed class Lexer(SourceText text)
                     break;
                 case '\\':
                     Next();
-                    switch (Current)
-                    {
-                        case 'n': stringBuilder.Append('\n'); Next(); break;
-                        case 'r': stringBuilder.Append('\r'); Next(); break;
-                        case 't': stringBuilder.Append('\t'); Next(); break;
-                        case '\\': stringBuilder.Append('\\'); Next(); break;
-                        case '"': stringBuilder.Append('\"'); Next(); break;
-                        case '0': stringBuilder.Append('\0'); Next(); break;
-                        default:
-                            // Unknown escape, treat as literal
-                            stringBuilder.Append('\\');
-                            if (Current != '\0') stringBuilder.Append(Current);
-                            Next();
-                            break;
-                    }
+                    stringBuilder.Append(ParseEscapeSequence());
                     break;
                 default:
                     stringBuilder.Append(Current);
@@ -284,5 +235,36 @@ internal sealed class Lexer(SourceText text)
 
         _kind = SyntaxKind.StringToken;
         _value = stringBuilder.ToString();
+    }
+
+    /// <summary>
+    /// Parses a string escape sequence.
+    /// </summary>
+    private char ParseEscapeSequence()
+    {
+        return Current switch
+        {
+            'n' => NextAndReturn('\n'),
+            'r' => NextAndReturn('\r'),
+            't' => NextAndReturn('\t'),
+            '\\' => NextAndReturn('\\'),
+            '"' => NextAndReturn('\"'),
+            '0' => NextAndReturn('\0'),
+            _ => UnknownEscape()
+        };
+
+        char NextAndReturn(char c)
+        {
+            Next();
+            return c;
+        }
+
+        char UnknownEscape()
+        {
+            // Unknown escape, treat as literal
+            var c = Current != '\0' ? Current : '\\';
+            Next();
+            return c;
+        }
     }
 }

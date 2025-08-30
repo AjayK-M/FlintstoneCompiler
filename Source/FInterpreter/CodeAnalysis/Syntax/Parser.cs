@@ -4,6 +4,18 @@ using FInterpreter.CodeAnalysis.Text;
 
 namespace FInterpreter.CodeAnalysis.Syntax;
 
+/// <summary>
+/// Represents a syntax parser for the FlintstoneCompiler language.
+/// Responsible for transforming source text into a syntax tree by tokenizing input,
+/// handling grammar rules, and reporting diagnostics for errors encountered during parsing.
+/// </summary>
+/// <remarks>
+/// The <see cref="Parser"/> class processes the provided <see cref="SourceText"/> by first
+/// lexing it into tokens, filtering out whitespace and invalid tokens, and then parsing
+/// the tokens according to the language grammar. It supports parsing of imports, classes,
+/// functions, properties, statements, expressions, types, arrays, and more.
+/// Diagnostics are collected and exposed via the <see cref="Diagnostics"/> property.
+/// </remarks>
 internal sealed class Parser
 {
     private readonly SourceText _text;
@@ -27,9 +39,7 @@ internal sealed class Parser
             token = lexer.Lex();
 
             if (token.Kind is not SyntaxKind.WhitespaceToken and not SyntaxKind.BadToken)
-            {
                 tokens.Add(token);
-            }
         } while (token.Kind != SyntaxKind.EndOfFileToken);
 
         _tokens = [.. tokens];
@@ -59,9 +69,7 @@ internal sealed class Parser
     private SyntaxToken MatchToken(SyntaxKind kind)
     {
         if (Current.Kind == kind)
-        {
             return NextToken();
-        }
 
         Diagnostics.ReportUnexpectedToken(Current.Location, Current.Kind.ToString(), kind.ToString());
         return new SyntaxToken(_text, kind, Current.Position, "", value: null, isMissing: true);
@@ -84,15 +92,20 @@ internal sealed class Parser
         return new SyntaxRootComponent(_text, components);
     }
 
-    private ImmutableArray<SyntaxComponent> ParseRoot()
+    /// <summary>
+    /// Parses the root syntax components from the source text.
+    /// </summary>
+    /// <param name="isClassBody">Indicates if parsing within a class body.</param>
+    /// <returns>An immutable array of <see cref="SyntaxComponent"/> representing the root components.</returns>
+    private ImmutableArray<SyntaxComponent> ParseRoot(bool isClassBody = false)
     {
         var components = ImmutableArray.CreateBuilder<SyntaxComponent>();
 
-        components.AddRange(ParseImportComponents());
+        if (!isClassBody)
+            components.AddRange(ParseImportComponents());
+
         if (Current.Kind == SyntaxKind.EndOfFileToken)
-        {
             return components.ToImmutableArray();
-        }
 
         do
         {
@@ -101,23 +114,27 @@ internal sealed class Parser
             var exportToken = MatchPossibleToken(SyntaxKind.ExportKeyword);
 
             SyntaxComponent component =
-                Current.Kind == SyntaxKind.FunctionKeyword
-                ? ParseFunctionComponent(exportToken)
-                : Current.Kind == SyntaxKind.ClassKeyword
+                !isClassBody && Current.Kind == SyntaxKind.ClassKeyword
                 ? ParseClassComponent(exportToken)
+                : Current.Kind == SyntaxKind.FunctionKeyword
+                ? ParseFunctionComponent(exportToken)
                 : exportToken == null ? ParseStatementComponent() : ParsePropertyComponent(exportToken);
 
             components.Add(component);
 
             if (Current == startToken)
-            {
                 NextToken();
-            }
+            if (isClassBody && Current.Kind == SyntaxKind.CloseBraceToken)
+                break;
         } while (Current.Kind != SyntaxKind.EndOfFileToken);
 
         return components.ToImmutableArray();
     }
 
+    /// <summary>
+    /// Parses all import components at the start of the source text.
+    /// </summary>
+    /// <returns>An immutable array of <see cref="SyntaxImportComponent"/>.</returns>
     private ImmutableArray<SyntaxImportComponent> ParseImportComponents()
     {
         var importComponents = ImmutableArray.CreateBuilder<SyntaxImportComponent>();
@@ -139,14 +156,17 @@ internal sealed class Parser
             importComponents.Add(importComponent);
 
             if (Current == startToken)
-            {
                 NextToken();
-            }
         }
 
         return importComponents.ToImmutableArray();
     }
 
+    /// <summary>
+    /// Parses a property component, including its type and value.
+    /// </summary>
+    /// <param name="exportToken">The export token if present.</param>
+    /// <returns>A <see cref="SyntaxPropertyComponent"/>.</returns>
     private SyntaxPropertyComponent ParsePropertyComponent(SyntaxToken exportToken)
     {
         var identifierToken = MatchToken(SyntaxKind.IdentifierToken);
@@ -160,6 +180,11 @@ internal sealed class Parser
             equalsOperator, sourceExpression, endOfLineToken);
     }
 
+    /// <summary>
+    /// Parses a function component, including its parameters and body.
+    /// </summary>
+    /// <param name="exportToken">The export token if present.</param>
+    /// <returns>A <see cref="SyntaxFunctionComponent"/>.</returns>
     private SyntaxFunctionComponent ParseFunctionComponent(SyntaxToken? exportToken)
     {
         var functionKeyword = MatchToken(SyntaxKind.FunctionKeyword);
@@ -178,6 +203,11 @@ internal sealed class Parser
             parameterSets, closeParenthesisToken, colonToken, typeSet, bodyStatement);
     }
 
+    /// <summary>
+    /// Parses a class component, including its parameters and body.
+    /// </summary>
+    /// <param name="exportToken">The export token if present.</param>
+    /// <returns>A <see cref="SyntaxClassComponent"/>.</returns>
     private SyntaxClassComponent ParseClassComponent(SyntaxToken? exportToken)
     {
         var classKeyword = MatchToken(SyntaxKind.ClassKeyword);
@@ -199,16 +229,14 @@ internal sealed class Parser
             errorReported = true;
         }
 
-        var components = Current.Kind != SyntaxKind.CloseBraceToken ? ParseClassRoot() : [];
+        var components = Current.Kind != SyntaxKind.CloseBraceToken ? ParseRoot(isClassBody: true) : [];
         var root = new SyntaxRootComponent(_text, components);
 
         var closeBraceToken = MatchPossibleToken(SyntaxKind.CloseBraceToken);
         if (closeBraceToken == null)
         {
             if (!errorReported)
-            {
                 Diagnostics.ReportInvalidClassBody(identifierToken.Location);
-            }
 
             closeBraceToken = new SyntaxToken(_text, SyntaxKind.CloseBraceToken, Current.Position, "",
                 value: null, isMissing: true);
@@ -216,40 +244,22 @@ internal sealed class Parser
 
         return new SyntaxClassComponent(_text, exportToken, classKeyword, identifierToken, openParenthesisToken,
             parameterSets, closeParenthesisToken, openBraceToken, root, closeBraceToken);
-
-        ImmutableArray<SyntaxComponent> ParseClassRoot()
-        {
-            var components = ImmutableArray.CreateBuilder<SyntaxComponent>();
-
-            do
-            {
-                var startToken = Current;
-
-                var exportToken = MatchPossibleToken(SyntaxKind.ExportKeyword);
-
-                SyntaxComponent component =
-                    Current.Kind == SyntaxKind.FunctionKeyword
-                    ? ParseFunctionComponent(exportToken)
-                    : exportToken == null ? ParseStatementComponent() : ParsePropertyComponent(exportToken);
-
-                components.Add(component);
-
-                if (Current == startToken)
-                {
-                    NextToken();
-                }
-            } while (Current.Kind is not SyntaxKind.CloseBraceToken and not SyntaxKind.EndOfFileToken);
-
-            return components.ToImmutableArray();
-        }
     }
 
+    /// <summary>
+    /// Parses a statement component.
+    /// </summary>
+    /// <returns>A <see cref="SyntaxStatementComponent"/>.</returns>
     private SyntaxStatementComponent ParseStatementComponent()
     {
         var statement = ParseStatement();
         return new SyntaxStatementComponent(_text, statement);
     }
 
+    /// <summary>
+    /// Parses a statement from the current token.
+    /// </summary>
+    /// <returns>A <see cref="SyntaxStatement"/>.</returns>
     private SyntaxStatement ParseStatement()
     {
         return Current.Kind switch
@@ -261,11 +271,15 @@ internal sealed class Parser
             SyntaxKind.ForKeyword => ParseForStatement(),
             SyntaxKind.ContinueKeyword => ParseContinueStatement(),
             SyntaxKind.BreakKeyword => ParseBreakStatement(),
-            SyntaxKind.ReturnKeyword => ParseReturnKeyword(),
+            SyntaxKind.ReturnKeyword => ParseReturnStatement(),
             _ => ParseExpressionStatement(),
         };
     }
 
+    /// <summary>
+    /// Parses a block statement enclosed in braces.
+    /// </summary>
+    /// <returns>A <see cref="SyntaxBlockStatement"/>.</returns>
     private SyntaxBlockStatement ParseBlockStatement()
     {
         var openBraceToken = MatchToken(SyntaxKind.OpenBraceToken);
@@ -279,9 +293,7 @@ internal sealed class Parser
             statements.Add(statement);
 
             if (Current == startToken)
-            {
                 NextToken();
-            }
         }
 
         var closeBraceToken = MatchToken(SyntaxKind.CloseBraceToken);
@@ -289,6 +301,10 @@ internal sealed class Parser
         return new SyntaxBlockStatement(_text, openBraceToken, statements.ToImmutableArray(), closeBraceToken);
     }
 
+    /// <summary>
+    /// Parses a variable declaration statement.
+    /// </summary>
+    /// <returns>A <see cref="SyntaxVariableStatement"/>.</returns>
     private SyntaxVariableStatement ParseVariableStatement()
     {
         var expectedKeywordKind = Current.Kind == SyntaxKind.LetKeyword
@@ -309,6 +325,10 @@ internal sealed class Parser
             sourceExpression, endOfLineToken);
     }
 
+    /// <summary>
+    /// Parses an if statement, including else and else-if branches.
+    /// </summary>
+    /// <returns>A <see cref="SyntaxIfStatement"/>.</returns>
     private SyntaxIfStatement ParseIfStatement()
     {
         var conditionStatements = ImmutableArray.CreateBuilder<SyntaxConditionSet>();
@@ -369,6 +389,10 @@ internal sealed class Parser
         return new SyntaxIfStatement(_text, conditionStatements.ToImmutableArray(), bodyStatements.ToImmutableArray());
     }
 
+    /// <summary>
+    /// Parses a while loop statement.
+    /// </summary>
+    /// <returns>A <see cref="SyntaxWhileStatement"/>.</returns>
     private SyntaxWhileStatement ParseWhileStatement()
     {
         var whileKeyword = MatchToken(SyntaxKind.WhileKeyword);
@@ -383,6 +407,10 @@ internal sealed class Parser
             closeParenthesisToken, bodyStatement);
     }
 
+    /// <summary>
+    /// Parses a for loop statement.
+    /// </summary>
+    /// <returns>A <see cref="SyntaxForStatement"/>.</returns>
     private SyntaxForStatement ParseForStatement()
     {
         var forKeyword = MatchToken(SyntaxKind.ForKeyword);
@@ -399,6 +427,10 @@ internal sealed class Parser
             endExpression, bodyStatement);
     }
 
+    /// <summary>
+    /// Parses a continue statement.
+    /// </summary>
+    /// <returns>A <see cref="SyntaxContinueStatement"/>.</returns>
     private SyntaxContinueStatement ParseContinueStatement()
     {
         var continueKeyword = MatchToken(SyntaxKind.ContinueKeyword);
@@ -406,6 +438,10 @@ internal sealed class Parser
         return new SyntaxContinueStatement(_text, continueKeyword, endOfLineToken);
     }
 
+    /// <summary>
+    /// Parses a break statement.
+    /// </summary>
+    /// <returns>A <see cref="SyntaxBreakStatement"/>.</returns>
     private SyntaxBreakStatement ParseBreakStatement()
     {
         var breakKeyword = MatchToken(SyntaxKind.BreakKeyword);
@@ -413,7 +449,11 @@ internal sealed class Parser
         return new SyntaxBreakStatement(_text, breakKeyword, endOfLineToken);
     }
 
-    private SyntaxReturnStatement ParseReturnKeyword()
+    /// <summary>
+    /// Parses a return statement, optionally with an expression.
+    /// </summary>
+    /// <returns>A <see cref="SyntaxReturnStatement"/>.</returns>
+    private SyntaxReturnStatement ParseReturnStatement()
     {
         var returnKeyword = MatchToken(SyntaxKind.ReturnKeyword);
         var endOfLineToken = MatchPossibleToken(SyntaxKind.EndOfLineToken);
@@ -428,6 +468,10 @@ internal sealed class Parser
         return new SyntaxReturnStatement(_text, returnKeyword, expression, endOfLineToken);
     }
 
+    /// <summary>
+    /// Parses an expression statement.
+    /// </summary>
+    /// <returns>A <see cref="SyntaxExpressionStatement"/>.</returns>
     private SyntaxExpressionStatement ParseExpressionStatement()
     {
         var expression = ParseExpression();
@@ -436,11 +480,19 @@ internal sealed class Parser
         return new SyntaxExpressionStatement(_text, expression, endOfLineToken);
     }
 
+    /// <summary>
+    /// Parses an expression.
+    /// </summary>
+    /// <returns>A <see cref="SyntaxExpression"/>.</returns>
     private SyntaxExpression ParseExpression()
     {
         return ParseAssignmentExpression();
     }
 
+    /// <summary>
+    /// Parses an assignment expression.
+    /// </summary>
+    /// <returns>A <see cref="SyntaxExpression"/>.</returns>
     private SyntaxExpression ParseAssignmentExpression()
     {
         var leftExpression = ParseComputationExpression();
@@ -466,6 +518,11 @@ internal sealed class Parser
         return leftExpression;
     }
 
+    /// <summary>
+    /// Parses a computation expression, handling operator precedence.
+    /// </summary>
+    /// <param name="parentPrecedence">The precedence of the parent expression.</param>
+    /// <returns>A <see cref="SyntaxExpression"/>.</returns>
     private SyntaxExpression ParseComputationExpression(int parentPrecedence = 0)
     {
         SyntaxExpression leftExpression;
@@ -486,9 +543,7 @@ internal sealed class Parser
         {
             var binaryOperatorPrecedence = Current.Kind.GetBinaryOperatorPrecedence();
             if (binaryOperatorPrecedence == 0 || binaryOperatorPrecedence <= parentPrecedence)
-            {
                 break;
-            }
 
             var operatorToken = NextToken();
             var rightExpression = ParseComputationExpression(binaryOperatorPrecedence);
@@ -498,6 +553,10 @@ internal sealed class Parser
         return leftExpression;
     }
 
+    /// <summary>
+    /// Parses an object expression, such as arrays, new objects, or parenthesis expressions.
+    /// </summary>
+    /// <returns>A <see cref="SyntaxExpression"/>.</returns>
     private SyntaxExpression ParseObjectExpression()
     {
         return Current.Kind switch
@@ -509,6 +568,10 @@ internal sealed class Parser
         };
     }
 
+    /// <summary>
+    /// Parses an array expression.
+    /// </summary>
+    /// <returns>A <see cref="SyntaxArrayExpression"/>.</returns>
     private SyntaxArrayExpression ParseArrayExpression()
     {
         var openSquareBracketToken = MatchToken(SyntaxKind.OpenSquareBracketToken);
@@ -518,6 +581,10 @@ internal sealed class Parser
         return new SyntaxArrayExpression(_text, openSquareBracketToken, arraySets, closeSquareBracketToken);
     }
 
+    /// <summary>
+    /// Parses a new object expression.
+    /// </summary>
+    /// <returns>A <see cref="SyntaxNewObjectExpression"/>.</returns>
     private SyntaxNewObjectExpression ParseNewObject()
     {
         var newKeyword = MatchToken(SyntaxKind.NewKeyword);
@@ -530,6 +597,10 @@ internal sealed class Parser
             closeParenthesisToken);
     }
 
+    /// <summary>
+    /// Parses a parenthesis expression.
+    /// </summary>
+    /// <returns>A <see cref="SyntaxParenthesisExpression"/>.</returns>
     private SyntaxParenthesisExpression ParseParenthesisExpression()
     {
         var openParenthesisToken = MatchToken(SyntaxKind.OpenParenthesisToken);
@@ -540,6 +611,10 @@ internal sealed class Parser
             _text, openParenthesisToken, enclosedExpression, closeParenthesisToken);
     }
 
+    /// <summary>
+    /// Parses an access expression, such as member access via dot notation.
+    /// </summary>
+    /// <returns>A <see cref="SyntaxExpression"/>.</returns>
     private SyntaxExpression ParseAccessExpression()
     {
         var dotSets = ImmutableArray.CreateBuilder<SyntaxDotSet>();
@@ -554,15 +629,17 @@ internal sealed class Parser
                 dotSets.Add(new(_text, expression, periodToken));
             }
             else
-            {
                 break;
-            }
         }
 
         var accessExpression = new SyntaxAccessExpression(_text, dotSets.ToImmutableArray(), expression);
         return dotSets.Any() ? accessExpression : expression;
     }
 
+    /// <summary>
+    /// Parses a call expression, such as function calls.
+    /// </summary>
+    /// <returns>A <see cref="SyntaxExpression"/>.</returns>
     private SyntaxExpression ParseCallExpression()
     {
         if (Peek(1).Kind == SyntaxKind.OpenParenthesisToken)
@@ -582,6 +659,10 @@ internal sealed class Parser
         }
     }
 
+    /// <summary>
+    /// Parses a literal expression, such as numbers, strings, or booleans.
+    /// </summary>
+    /// <returns>A <see cref="SyntaxExpression"/>.</returns>
     private SyntaxExpression ParseLiteralExpression()
     {
         return Current.Kind switch
@@ -593,6 +674,10 @@ internal sealed class Parser
         };
     }
 
+    /// <summary>
+    /// Parses a boolean literal expression.
+    /// </summary>
+    /// <returns>A <see cref="SyntaxLiteralExpression"/>.</returns>
     private SyntaxLiteralExpression ParseBooleanLiteral()
     {
         var value = Current.Kind == SyntaxKind.TrueKeyword;
@@ -601,6 +686,10 @@ internal sealed class Parser
         return new SyntaxLiteralExpression(_text, keyword, value);
     }
 
+    /// <summary>
+    /// Parses a number literal expression.
+    /// </summary>
+    /// <returns>A <see cref="SyntaxLiteralExpression"/>.</returns>
     private SyntaxLiteralExpression ParseNumberLiteral()
     {
         SyntaxKind kind = Current.Kind == SyntaxKind.IntegerToken ? SyntaxKind.IntegerToken : SyntaxKind.DoubleToken;
@@ -608,12 +697,20 @@ internal sealed class Parser
         return new SyntaxLiteralExpression(_text, numberToken, numberToken.Value ?? 0);
     }
 
+    /// <summary>
+    /// Parses a string literal expression.
+    /// </summary>
+    /// <returns>A <see cref="SyntaxLiteralExpression"/>.</returns>
     private SyntaxLiteralExpression ParseStringLiteral()
     {
         var stringToken = MatchToken(SyntaxKind.StringToken);
         return new SyntaxLiteralExpression(_text, stringToken, stringToken.Value ?? "");
     }
 
+    /// <summary>
+    /// Parses a variable expression, including any index sets.
+    /// </summary>
+    /// <returns>A <see cref="SyntaxVariableExpression"/>.</returns>
     private SyntaxVariableExpression ParseVariableExpression()
     {
         var identifierToken = MatchToken(SyntaxKind.IdentifierToken);
@@ -622,6 +719,10 @@ internal sealed class Parser
         return new SyntaxVariableExpression(_text, identifierToken, indexSets);
     }
 
+    /// <summary>
+    /// Parses a type set, including array type indicators.
+    /// </summary>
+    /// <returns>A <see cref="SyntaxTypeSet"/>.</returns>
     private SyntaxTypeSet ParseType()
     {
         var identifierToken = MatchToken(SyntaxKind.IdentifierToken);
@@ -633,9 +734,7 @@ internal sealed class Parser
         {
             var openSquareBracketToken = MatchPossibleToken(SyntaxKind.OpenSquareBracketToken);
             if (openSquareBracketToken == null)
-            {
                 break;
-            }
 
             openSquareBracketTokens.Add(openSquareBracketToken);
             var closeSquareBracketToken = MatchToken(SyntaxKind.CloseSquareBracketToken);
@@ -646,6 +745,10 @@ internal sealed class Parser
             closeSquareBracketTokens.ToImmutableArray());
     }
 
+    /// <summary>
+    /// Parses array sets, handling comma-separated elements.
+    /// </summary>
+    /// <returns>An immutable array of <see cref="SyntaxArraySet"/>.</returns>
     private ImmutableArray<SyntaxArraySet> ParseArraySets()
     {
         var arraySets = ImmutableArray.CreateBuilder<SyntaxArraySet>();
@@ -657,21 +760,21 @@ internal sealed class Parser
 
             SyntaxToken? comma = null;
             if (Current.Kind != SyntaxKind.CloseSquareBracketToken)
-            {
                 comma = MatchToken(SyntaxKind.CommaToken);
-            }
 
             arraySets.Add(new SyntaxArraySet(_text, elementExpression, comma));
 
             if (Current == startToken)
-            {
                 NextToken();
-            }
         }
 
         return arraySets.ToImmutableArray();
     }
 
+    /// <summary>
+    /// Parses index sets for array or object access.
+    /// </summary>
+    /// <returns>An immutable array of <see cref="SyntaxIndexSet"/>.</returns>
     private ImmutableArray<SyntaxIndexSet> ParseIndexSets()
     {
         var indexSets = ImmutableArray.CreateBuilder<SyntaxIndexSet>();
@@ -681,9 +784,7 @@ internal sealed class Parser
             {
                 var openSquareBracketToken = MatchPossibleToken(SyntaxKind.OpenSquareBracketToken);
                 if (openSquareBracketToken == null)
-                {
                     break;
-                }
 
                 var indexExpression = ParseExpression();
                 var closeSquareBracketToken = MatchToken(SyntaxKind.CloseSquareBracketToken);
@@ -695,6 +796,10 @@ internal sealed class Parser
         return indexSets.ToImmutableArray();
     }
 
+    /// <summary>
+    /// Parses parameter sets for functions or classes.
+    /// </summary>
+    /// <returns>An immutable array of <see cref="SyntaxParameterSet"/>.</returns>
     private ImmutableArray<SyntaxParameterSet> ParseParameters()
     {
         var parameterSets = ImmutableArray.CreateBuilder<SyntaxParameterSet>();
@@ -708,21 +813,21 @@ internal sealed class Parser
 
             SyntaxToken? comma = null;
             if (Current.Kind != SyntaxKind.CloseParenthesisToken)
-            {
                 comma = MatchToken(SyntaxKind.CommaToken);
-            }
 
             parameterSets.Add(new SyntaxParameterSet(_text, identifierToken, colonToken, typeSet, comma));
 
             if (Current == startToken)
-            {
                 NextToken();
-            }
         }
 
         return parameterSets.ToImmutableArray();
     }
 
+    /// <summary>
+    /// Parses argument sets for function or constructor calls.
+    /// </summary>
+    /// <returns>An immutable array of <see cref="SyntaxArgumentSet"/>.</returns>
     private ImmutableArray<SyntaxArgumentSet> ParseArguments()
     {
         var argumentSets = ImmutableArray.CreateBuilder<SyntaxArgumentSet>();
@@ -734,16 +839,12 @@ internal sealed class Parser
 
             SyntaxToken? comma = null;
             if (Current.Kind != SyntaxKind.CloseParenthesisToken)
-            {
                 comma = MatchToken(SyntaxKind.CommaToken);
-            }
 
             argumentSets.Add(new SyntaxArgumentSet(_text, argumentExpression, comma));
 
             if (Current == startToken)
-            {
                 NextToken();
-            }
         }
 
         return argumentSets.ToImmutableArray();

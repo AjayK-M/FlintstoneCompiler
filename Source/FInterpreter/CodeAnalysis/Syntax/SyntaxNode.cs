@@ -33,9 +33,7 @@ internal abstract class SyntaxNode
         get
         {
             if (!Children.Any())
-            {
                 throw new InvalidOperationException("Cannot compute span for a node with no children.");
-            }
 
             var first = Children[0].Span;
             var last = Children[^1].Span;
@@ -85,9 +83,7 @@ internal abstract class SyntaxNode
     {
         var isToConsole = textWriter == Console.Out;
         if (isToConsole)
-        {
             Console.ForegroundColor = ConsoleColor.DarkGray;
-        }
         textWriter.Write(indent);
 
         if (isToConsole)
@@ -106,17 +102,13 @@ internal abstract class SyntaxNode
         if (node is SyntaxToken token && token.Value != null)
         {
             if (isToConsole)
-            {
                 Console.ForegroundColor = ConsoleColor.DarkCyan;
-            }
             textWriter.WriteSpace();
             textWriter.Write(token.Value.ToString() ?? "");
         }
 
         if (isToConsole)
-        {
             Console.ResetColor();
-        }
 
         textWriter.WriteLine();
 
@@ -129,9 +121,7 @@ internal abstract class SyntaxNode
         {
             var childIndent = indent;
             if (i == children.Length - 1)
-            {
                 childIndent = indent.Replace("├──", "└──");
-            }
 
             PrintTree(textWriter, children[i], childIndent);
         }
