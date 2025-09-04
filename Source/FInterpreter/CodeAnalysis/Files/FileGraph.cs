@@ -1,10 +1,8 @@
-using System.Diagnostics.CodeAnalysis;
-
 namespace FInterpreter.CodeAnalysis.Files;
 
 internal partial class FileManager
 {
-    private record struct NodePath(string Path, string RelativePath)
+    private record class NodePath(string Path, string RelativePath)
     {
         public static implicit operator (string, string)(NodePath value)
         {
@@ -17,7 +15,7 @@ internal partial class FileManager
         }
     }
 
-    private record struct ChildNode(Node Node, string RelativePath)
+    private record class ChildNode(Node Node, string RelativePath)
     {
         public static implicit operator (Node, string)(ChildNode value)
         {
@@ -39,12 +37,12 @@ internal partial class FileManager
 
     private class Graph(Node root)
     {
-        public Dictionary<string, Node> Nodes = new() { { root.Key, root } };
-        public List<string> Order = [];
+        public List<string> Order { get; } = [];
+        public Dictionary<string, Node> Nodes { get; } = new() { { root.Key, root } };
 
-        public bool HasLoops([NotNullWhen(true)] out List<List<NodePath>>? loops)
+        public bool TryGetLoops(out List<List<NodePath>> loops)
         {
-            loops = null;
+            loops = [];
 
             var visited = new Dictionary<string, bool>();
             Nodes.ForEach(x => visited[x.Key] = false);
@@ -56,49 +54,40 @@ internal partial class FileManager
             Order.AddRange([.. postOrder]);
 
             Nodes.ForEach(x => visited[x.Key] = false);
-            var loop = new List<NodePath>();
+
             for (int i = 0; i < Nodes.Count; i++)
             {
                 var node = Nodes[Order[i]];
-                DFS(node);
+
+                var loop = new List<NodePath>();
+                DFS(node, loop);
 
                 if (loop.Count > 1)
-                {
-                    loops ??= [];
                     loops.Add([.. loop]);
-                }
 
                 loop.Clear();
             }
 
-            return loops?.Count > 0;
+            return loops.Count > 0;
 
             void ReverseDFS(Node node)
             {
                 visited[node.Key] = true;
-
-                foreach (var parentNode in node.Parents)
+                foreach (var parentNode in node.Parents.Where(parentNode => visited[parentNode.Key] == false))
                 {
-                    if (visited[parentNode.Key] == false)
-                    {
-                        ReverseDFS(parentNode);
-                    }
+                    ReverseDFS(parentNode);
                 }
 
                 postOrder.Add(node.Key);
             }
 
-            void DFS(Node node, string relativePath = Constants.root)
+            void DFS(Node node, List<NodePath> loop, string relativePath = Constants.root)
             {
                 visited[node.Key] = true;
                 loop.Add((node.Key, relativePath));
-
-                foreach (var childNode in node.Children)
+                foreach (var childNode in node.Children.Where(childNode => visited[childNode.Node.Key] == false))
                 {
-                    if (visited[childNode.Node.Key] == false)
-                    {
-                        DFS(childNode.Node, childNode.RelativePath);
-                    }
+                    DFS(childNode.Node, loop, childNode.RelativePath);
                 }
             }
         }
