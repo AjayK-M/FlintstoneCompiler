@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using FInterpreter.CodeAnalysis.Symbols;
 using FInterpreter.CodeAnalysis.Syntax;
 
@@ -6,7 +7,7 @@ namespace FInterpreter.CodeAnalysis.Binding;
 internal sealed class BoundUnaryOperator
 {
     private BoundUnaryOperator(SyntaxKind syntaxKind, BoundUnaryOperatorKind operatorKind, TypeSymbol operandType,
-        TypeSymbol resultType)
+      TypeSymbol resultType)
     {
         SyntaxKind = syntaxKind;
         OperatorKind = operatorKind;
@@ -23,29 +24,32 @@ internal sealed class BoundUnaryOperator
     public TypeSymbol OperandType { get; }
     public TypeSymbol ResultType { get; }
 
-    private static readonly BoundUnaryOperator[] _operators =
-    [
-        new(SyntaxKind.PlusToken, BoundUnaryOperatorKind.Identity, BuiltInTypes.Int),
-        new(SyntaxKind.MinusToken, BoundUnaryOperatorKind.Negation, BuiltInTypes.Int),
-        new(SyntaxKind.TildeToken, BoundUnaryOperatorKind.BitwiseNegation, BuiltInTypes.Int),
+    private static readonly ImmutableDictionary<(SyntaxKind, TypeSymbol), BoundUnaryOperator> _operators;
 
-        new(SyntaxKind.PlusToken, BoundUnaryOperatorKind.Identity, BuiltInTypes.Double),
-        new(SyntaxKind.MinusToken, BoundUnaryOperatorKind.Negation, BuiltInTypes.Double),
-        new(SyntaxKind.TildeToken, BoundUnaryOperatorKind.BitwiseNegation, BuiltInTypes.Double),
+    static BoundUnaryOperator()
+    {
+        var operators = new List<BoundUnaryOperator>
+        {
+            new(SyntaxKind.PlusToken, BoundUnaryOperatorKind.Identity, BuiltInTypes.Int),
+            new(SyntaxKind.MinusToken, BoundUnaryOperatorKind.Negation, BuiltInTypes.Int),
+            new(SyntaxKind.TildeToken, BoundUnaryOperatorKind.BitwiseNegation, BuiltInTypes.Int),
 
-        new(SyntaxKind.BangToken, BoundUnaryOperatorKind.LogicalNegation, BuiltInTypes.Bool),
-    ];
+            new(SyntaxKind.PlusToken, BoundUnaryOperatorKind.Identity, BuiltInTypes.Double),
+            new(SyntaxKind.MinusToken, BoundUnaryOperatorKind.Negation, BuiltInTypes.Double),
+            new(SyntaxKind.TildeToken, BoundUnaryOperatorKind.BitwiseNegation, BuiltInTypes.Double),
+
+            new(SyntaxKind.BangToken, BoundUnaryOperatorKind.LogicalNegation, BuiltInTypes.Bool)
+        };
+
+        _operators = operators.ToDictionary(x => (x.SyntaxKind, x.OperandType)).ToImmutableDictionary();
+    }
 
     public static BoundUnaryOperator Bind(SyntaxKind syntaxKind, TypeSymbol operandType)
     {
-        foreach (var unaryOperator in _operators)
-        {
-            if (unaryOperator.SyntaxKind == syntaxKind && unaryOperator.OperandType == operandType)
-            {
-                return unaryOperator;
-            }
-        }
-
-        return new BoundUnaryOperator(SyntaxKind.BadToken, BoundUnaryOperatorKind.Error, BuiltInTypes.Error, operandType);
+        if (_operators.TryGetValue((syntaxKind, operandType), out var boundOperator))
+            return boundOperator;
+        else
+            return new BoundUnaryOperator(SyntaxKind.BadToken, BoundUnaryOperatorKind.Error, BuiltInTypes.Error,
+              operandType);
     }
 }

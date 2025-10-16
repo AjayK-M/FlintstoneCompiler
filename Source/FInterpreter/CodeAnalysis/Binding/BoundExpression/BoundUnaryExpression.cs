@@ -2,7 +2,7 @@ using FInterpreter.CodeAnalysis.Symbols;
 
 namespace FInterpreter.CodeAnalysis.Binding;
 
-internal sealed class BoundUnaryExpression(BoundUnaryOperator unaryOperator, BoundExpression operand) 
+internal sealed class BoundUnaryExpression(BoundUnaryOperator unaryOperator, BoundExpression operand)
 : BoundExpression
 {
     public override TypeSymbol Type => Operator.ResultType;

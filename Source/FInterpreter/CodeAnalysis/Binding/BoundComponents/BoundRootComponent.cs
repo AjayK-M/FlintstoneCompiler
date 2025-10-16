@@ -20,9 +20,7 @@ internal sealed class BoundRootComponent(ImmutableArray<BoundComponent> componen
         get
         {
             if (_statement != null)
-            {
                 return _statement;
-            }
 
             if (Components.Length == 0)
             {
@@ -30,7 +28,7 @@ internal sealed class BoundRootComponent(ImmutableArray<BoundComponent> componen
             }
             else
             {
-                var statementComponent = (BoundStatementComponent)Components.Single(x => x is BoundStatementComponent);
+                var statementComponent = Components.OfType<BoundStatementComponent>().Single();
                 _statement = (BoundBlockStatement)statementComponent.Statement;
             }
 
@@ -42,15 +40,9 @@ internal sealed class BoundRootComponent(ImmutableArray<BoundComponent> componen
     {
         get
         {
-            if (_propertyComponents != null)
-            {
-                return _propertyComponents;
-            }
-
-            _propertyComponents = Components.OfType<BoundPropertyComponent>()
-                .ToImmutableDictionary(x => x.Property.Name);
-
-            return _propertyComponents;
+            return _propertyComponents ??= Components
+                .OfType<BoundPropertyComponent>()
+                .ToImmutableDictionary(static x => x.Property.Name);
         }
     }
 
@@ -58,14 +50,9 @@ internal sealed class BoundRootComponent(ImmutableArray<BoundComponent> componen
     {
         get
         {
-            if (_functionComponents != null)
-            {
-                return _functionComponents;
-            }
-
-            _functionComponents = Components.OfType<BoundFunctionComponent>()
-                .ToImmutableDictionary(x => x.Function.Name);
-            return _functionComponents;
+            return _functionComponents ??= Components
+                .OfType<BoundFunctionComponent>()
+                .ToImmutableDictionary(static x => x.Function.Name);
         }
     }
 
@@ -73,14 +60,9 @@ internal sealed class BoundRootComponent(ImmutableArray<BoundComponent> componen
     {
         get
         {
-            if (_classComponents != null)
-            {
-                return _classComponents;
-            }
-
-            _classComponents = Components.OfType<BoundClassComponent>()
-                .ToImmutableDictionary(x => x.Class.Name);
-            return _classComponents;
+            return _classComponents ??= Components
+                .OfType<BoundClassComponent>()
+                .ToImmutableDictionary(static x => x.Class.Name);
         }
     }
 
@@ -88,15 +70,9 @@ internal sealed class BoundRootComponent(ImmutableArray<BoundComponent> componen
     {
         get
         {
-            if (_importComponents != null)
-            {
-                return _importComponents;
-            }
-
-            _importComponents = Components.OfType<BoundImportComponent>()
-                .ToImmutableDictionary(x => x.Import.Name);
-
-            return _importComponents;
+            return _importComponents ??= Components
+                .OfType<BoundImportComponent>()
+                .ToImmutableDictionary(static x => x.Import.Name);
         }
     }
 }

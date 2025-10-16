@@ -3,32 +3,32 @@ using FInterpreter.CodeAnalysis.Symbols;
 
 namespace FInterpreter.CodeAnalysis.Binding;
 
-internal sealed class BoundCallExpression : BoundExpression
+internal sealed class BoundCallExpression(FunctionSymbol function, ImportSymbol? import,
+  ImmutableArray<BoundExpression> argumentExpressions, ImmutableArray<BoundExpression> indexExpressions)
+: BoundExpression
 {
-    private readonly TypeSymbol _type;
-
-    public BoundCallExpression(FunctionSymbol function, ImportSymbol? import,
-        ImmutableArray<BoundExpression> argumentExpressions, ImmutableArray<BoundExpression> indexExpressions)
+    public override TypeSymbol Type
     {
-        Function = function;
-        Import = import;
-        ArgumentExpressions = argumentExpressions;
-        IndexExpressions = indexExpressions;
-
-        _type = function.Type;
-        if (function.Type is ArrayTypeSymbol arrayType && indexExpressions.Length > 0)
+        get
         {
-            var difference = arrayType.Dimension - indexExpressions.Length;
-            _type = difference == 0 ? arrayType.Type : arrayType.Type.GetArrayType(difference);
+            var type = Function.Type;
+            if (type is ArrayTypeSymbol arrayType && IndexExpressions.Length > 0)
+            {
+                var difference = arrayType.Dimension - IndexExpressions.Length;
+                if (difference < 0)
+                    throw new InvalidOperationException("Too many indices provided for array type.");
+
+                type = difference == 0 ? arrayType.Type : arrayType.Type.GetArrayType(difference);
+            }
+
+            return type;
         }
     }
 
-    public override TypeSymbol Type => _type;
-
     public override BoundNodeKind Kind => BoundNodeKind.CallExpression;
 
-    public FunctionSymbol Function { get; }
-    public ImportSymbol? Import { get; }
-    public ImmutableArray<BoundExpression> ArgumentExpressions { get; }
-    public ImmutableArray<BoundExpression> IndexExpressions { get; }
+    public FunctionSymbol Function { get; } = function;
+    public ImportSymbol? Import { get; } = import;
+    public ImmutableArray<BoundExpression> ArgumentExpressions { get; } = argumentExpressions;
+    public ImmutableArray<BoundExpression> IndexExpressions { get; } = indexExpressions;
 }

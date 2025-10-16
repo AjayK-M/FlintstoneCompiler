@@ -3,7 +3,7 @@ using System.Collections.Immutable;
 namespace FInterpreter.CodeAnalysis.Binding;
 
 internal sealed class BoundIfStatement(
-    ImmutableArray<BoundExpression> conditionExpressions, ImmutableArray<BoundStatement> bodyStatements)
+  ImmutableArray<BoundExpression> conditionExpressions, ImmutableArray<BoundStatement> bodyStatements)
 : BoundStatement
 {
     public override BoundNodeKind Kind => BoundNodeKind.IfStatement;

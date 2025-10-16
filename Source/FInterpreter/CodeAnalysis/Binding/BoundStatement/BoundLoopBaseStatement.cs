@@ -1,7 +1,7 @@
 namespace FInterpreter.CodeAnalysis.Binding;
 
 internal abstract class BoundLoopBaseStatement(BoundLabel continueLabel, BoundLabel breakLabel,
-    BoundStatement bodyStatement) 
+  BoundStatement bodyStatement)
 : BoundStatement
 {
     public override BoundNodeKind Kind => BoundNodeKind.LoopStatement;

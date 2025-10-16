@@ -2,7 +2,7 @@ using FInterpreter.CodeAnalysis.Symbols;
 
 namespace FInterpreter.CodeAnalysis.Binding;
 
-internal sealed class BoundLiteralExpression(object value) 
+internal sealed class BoundLiteralExpression(object value)
 : BoundExpression
 {
     public override TypeSymbol Type { get; } = TypeSymbol.GetType(value);

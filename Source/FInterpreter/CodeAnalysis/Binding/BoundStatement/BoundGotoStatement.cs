@@ -1,6 +1,6 @@
 namespace FInterpreter.CodeAnalysis.Binding;
 
-internal sealed class BoundGotoStatement(BoundLabel label) 
+internal sealed class BoundGotoStatement(BoundLabel label)
 : BoundStatement
 {
     public override BoundNodeKind Kind => BoundNodeKind.GotoStatement;

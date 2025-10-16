@@ -1,6 +1,6 @@
 namespace FInterpreter.CodeAnalysis.Binding;
 
-internal sealed class BoundExpressionStatement(BoundExpression expression) 
+internal sealed class BoundExpressionStatement(BoundExpression expression)
 : BoundStatement
 {
     public override BoundNodeKind Kind => BoundNodeKind.ExpressionStatement;

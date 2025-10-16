@@ -3,7 +3,7 @@ using FInterpreter.CodeAnalysis.Symbols;
 namespace FInterpreter.CodeAnalysis.Binding;
 
 internal sealed class BoundBinaryExpression(BoundExpression leftOperand, BoundBinaryOperator binaryOperator,
-    BoundExpression rightOperand) 
+  BoundExpression rightOperand)
 : BoundExpression
 {
     public override TypeSymbol Type => Operator.ResultType;

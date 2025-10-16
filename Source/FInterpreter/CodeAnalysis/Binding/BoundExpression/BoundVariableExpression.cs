@@ -3,26 +3,29 @@ using FInterpreter.CodeAnalysis.Symbols;
 
 namespace FInterpreter.CodeAnalysis.Binding;
 
-internal sealed class BoundVariableExpression : BoundExpression
+internal sealed class BoundVariableExpression(
+  VariableSymbol variable, ImmutableArray<BoundExpression> indexExpressions)
+: BoundExpression
 {
-    private readonly TypeSymbol _type;
-
-    public BoundVariableExpression(VariableSymbol variable, ImmutableArray<BoundExpression> indexExpressions)
+    public override TypeSymbol Type
     {
-        Variable = variable;
-        IndexExpressions = indexExpressions;
-        
-        _type = variable.Type;
-        if (variable.Type is ArrayTypeSymbol arrayType && indexExpressions.Length > 0)
+        get
         {
-            var difference = arrayType.Dimension - indexExpressions.Length;
-            _type = difference == 0 ? arrayType.Type : arrayType.Type.GetArrayType(difference);
+            var type = Variable.Type;
+            if (type is ArrayTypeSymbol arrayType && IndexExpressions.Length > 0)
+            {
+                var difference = arrayType.Dimension - IndexExpressions.Length;
+                if (difference < 0)
+                    throw new InvalidOperationException("Too many indices provided for array type.");
+
+                type = difference == 0 ? arrayType.Type : arrayType.Type.GetArrayType(difference);
+            }
+
+            return type;
         }
     }
-
-    public override TypeSymbol Type => _type;
     public override BoundNodeKind Kind => BoundNodeKind.VariableExpression;
 
-    public VariableSymbol Variable { get; }
-    public ImmutableArray<BoundExpression> IndexExpressions { get; }
+    public VariableSymbol Variable { get; } = variable;
+    public ImmutableArray<BoundExpression> IndexExpressions { get; } = indexExpressions;
 }

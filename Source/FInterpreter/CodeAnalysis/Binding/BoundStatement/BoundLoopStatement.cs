@@ -1,8 +1,8 @@
 namespace FInterpreter.CodeAnalysis.Binding;
 
 internal sealed class BoundLoopStatement(BoundLabel continueLabel, BoundLabel breakLabel,
-    BoundStatement? initializationStatement, BoundExpression conditionExpression, BoundStatement? incrementStatement,
-    BoundStatement bodyStatement) 
+  BoundStatement? initializationStatement, BoundExpression conditionExpression, BoundStatement? incrementStatement,
+  BoundStatement bodyStatement)
 : BoundLoopBaseStatement(continueLabel, breakLabel, bodyStatement)
 {
     public override BoundNodeKind Kind => BoundNodeKind.LoopStatement;
