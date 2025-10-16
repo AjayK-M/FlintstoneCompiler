@@ -10,6 +10,6 @@ public sealed partial class SyntaxTree
             (value.Root, value.Diagnostics);
 
         public static implicit operator SyntaxTreeData((SyntaxRootComponent, DiagnosticBag) value) =>
-            (value.Item1, value.Item2);
+            new(value.Item1, value.Item2);
     }
 }
