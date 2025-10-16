@@ -9,17 +9,15 @@ namespace FInterpreter.CodeAnalysis.Scoping;
 
 internal sealed class Scope
 {
-    private static readonly List<string> _reservedWords = [];
+    private static readonly ImmutableHashSet<string> _reservedWords;
 
     static Scope()
     {
-        _reservedWords.AddRange(Enum.GetValues<SyntaxKind>().Cast<SyntaxKind>()
-                                    .Where(static k => SyntaxFacts.IsKeyword(k))
-                                    .Select(static k => SyntaxFacts.GetText(k)
-                                    ?? throw new Exception("Could not get keyword text.")));
-
-        _reservedWords.AddRange(BuiltInFunctions.GetAll().Select(static function => function.Name));
-        _reservedWords.AddRange(BuiltInTypes.GetAll().Select(static types => types.Name));
+        var reserved = new HashSet<string>();
+        reserved.UnionWith(Enum.GetValues<SyntaxKind>().Where(SyntaxFacts.IsKeyword).Select(SyntaxFacts.GetText)!);
+        reserved.UnionWith(BuiltInFunctions.GetAll().Select(static f => f.Name));
+        reserved.UnionWith(BuiltInTypes.GetAll().Select(static t => t.Name));
+        _reservedWords = [.. reserved];
     }
 
     private readonly Scope? _parent;
@@ -35,7 +33,7 @@ internal sealed class Scope
     private bool _completed = false;
 
     private Scope(Scope? parent, string key, FileManager fileManager, bool inClass = false, bool inFunction = false,
-        bool canOverride = false)
+      bool canOverride = false)
     {
         _parent = parent;
         _fileManager = fileManager;
@@ -369,8 +367,9 @@ internal sealed class Scope
             var keyword = typeSet ?? parameterSet.CommaToken ?? closeParenthesisToken;
             var keywordLocation = keyword.Location;
 
-            if (IsValidSymbol(name, keywordLocation, identifierLocation, _diagnostics.ReportMissingParameterName,
-                checkOverride: false))
+            var isValidName = IsValidSymbolName(name, keywordLocation, identifierLocation,
+              _diagnostics.ReportMissingParameterName, checkHoistedSymbols: false);
+            if (isValidName)
             {
                 if (!declaredParameters.Add(name))
                     _diagnostics.ReportParameterAlreadyDeclared(identifierLocation, name);
@@ -493,7 +492,7 @@ internal sealed class Scope
 
             if (typeSet.OpenSquareBracketTokens.Length > 0)
             {
-                int dimension = typeSet.OpenSquareBracketTokens.Length;
+                var dimension = typeSet.OpenSquareBracketTokens.Length;
                 type = type.GetArrayType(dimension);
             }
 
@@ -522,7 +521,7 @@ internal sealed class Scope
             return false;
         }
         if (checkHoistedSymbols && _hoistedSymbols.ContainsKey(name))
-            // Will be reported in IsValidSymbolDeclaration. 
+            // Will be reported in IsValidSymbolDeclaration.
             return false;
 
         return true;

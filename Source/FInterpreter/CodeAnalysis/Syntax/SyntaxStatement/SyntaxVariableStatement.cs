@@ -3,8 +3,8 @@ using FInterpreter.CodeAnalysis.Text;
 namespace FInterpreter.CodeAnalysis.Syntax;
 
 internal sealed class SyntaxVariableStatement(SourceText text, SyntaxToken keyword, SyntaxToken identifierToken,
-    SyntaxToken? colonToken, SyntaxTypeSet? typeSet, SyntaxToken equalsToken, SyntaxExpression sourceExpression,
-    SyntaxToken endOfLineToken)
+  SyntaxToken? colonToken, SyntaxTypeSet? typeSet, SyntaxToken equalsToken, SyntaxExpression sourceExpression,
+  SyntaxToken endOfLineToken)
 : SyntaxStatement(text)
 {
     public override SyntaxKind Kind => SyntaxKind.VariableStatement;

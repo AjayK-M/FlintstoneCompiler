@@ -61,7 +61,9 @@ internal static class SymbolWriter
             }
         }
         else
+        {
             textWriter.WriteIdentifier(symbol.Name);
+        }
     }
 
     /// <summary>
@@ -140,7 +142,8 @@ internal static class SymbolWriter
     /// </summary>
     /// <param name="symbol">The parameter variable symbol to write.</param>
     /// <param name="textWriter">The text writer to write to.</param>
-    private static void WriteParameterSymbol(ParameterVariableSymbol symbol, TextWriter textWriter) => WriteVariable(symbol, textWriter);
+    private static void WriteParameterSymbol(ParameterVariableSymbol symbol, TextWriter textWriter) =>
+        WriteVariable(symbol, textWriter);
 
     /// <summary>
     /// Writes a <see cref="FunctionSymbol"/> to the specified <see cref="TextWriter"/>.

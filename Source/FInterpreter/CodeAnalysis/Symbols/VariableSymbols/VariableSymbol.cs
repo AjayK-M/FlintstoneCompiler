@@ -5,5 +5,5 @@ internal abstract class VariableSymbol(string name, bool readOnly, TypeSymbol ty
 {
     public bool ReadOnly { get; } = readOnly;
 
-    public TypeSymbol Type { get; } = type;
+    public TypeSymbol Type { get; set; } = type;
 }

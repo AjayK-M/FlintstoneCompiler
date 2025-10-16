@@ -4,7 +4,7 @@ using FInterpreter.CodeAnalysis.Text;
 namespace FInterpreter.CodeAnalysis.Syntax;
 
 internal sealed class SyntaxBlockStatement(SourceText text, SyntaxToken openBraceToken,
-    ImmutableArray<SyntaxStatement> statements, SyntaxToken closeBraceToken)
+  ImmutableArray<SyntaxStatement> statements, SyntaxToken closeBraceToken)
 : SyntaxStatement(text)
 {
     public override SyntaxKind Kind => SyntaxKind.BlockStatement;

@@ -3,7 +3,7 @@ using FInterpreter.CodeAnalysis.Text;
 namespace FInterpreter.CodeAnalysis.Syntax;
 
 internal sealed class SyntaxReturnStatement(SourceText text, SyntaxToken returnKeyword, SyntaxExpression? expression,
-    SyntaxToken endOfLineToken)
+  SyntaxToken endOfLineToken)
 : SyntaxStatement(text)
 {
     public override SyntaxKind Kind => SyntaxKind.ReturnStatement;

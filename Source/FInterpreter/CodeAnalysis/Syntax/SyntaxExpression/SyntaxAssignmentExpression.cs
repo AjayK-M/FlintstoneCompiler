@@ -3,7 +3,7 @@ using FInterpreter.CodeAnalysis.Text;
 namespace FInterpreter.CodeAnalysis.Syntax;
 
 internal sealed class SyntaxAssignmentExpression(SourceText text, SyntaxExpression variableExpression,
-    SyntaxToken equalsToken, SyntaxExpression sourceExpression)
+  SyntaxToken equalsToken, SyntaxExpression sourceExpression)
 : SyntaxExpression(text)
 {
     public override SyntaxKind Kind => SyntaxKind.AssignmentExpression;

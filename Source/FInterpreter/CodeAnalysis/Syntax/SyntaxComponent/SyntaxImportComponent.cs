@@ -3,8 +3,8 @@ using FInterpreter.CodeAnalysis.Text;
 namespace FInterpreter.CodeAnalysis.Syntax;
 
 internal sealed class SyntaxImportComponent(SourceText text, SyntaxToken importKeyword, SyntaxToken linkedSymbolToken,
-    SyntaxToken fromKeyword, SyntaxToken relativePath, SyntaxToken? asKeyword, SyntaxToken? nameToken,
-    SyntaxToken endOfLineToken)
+  SyntaxToken fromKeyword, SyntaxToken relativePath, SyntaxToken? asKeyword, SyntaxToken? nameToken,
+  SyntaxToken endOfLineToken)
 : SyntaxComponent(text)
 {
     public override SyntaxKind Kind => SyntaxKind.ImportComponent;

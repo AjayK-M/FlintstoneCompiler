@@ -19,33 +19,15 @@ public readonly struct TextSpan(int start, int length) : IEquatable<TextSpan>, I
         return compare;
     }
 
-    public bool Equals(TextSpan other)
-    {
-        return Start == other.Start && Length == other.Length;
-    }
+    public bool Equals(TextSpan other) => Start == other.Start && Length == other.Length;
 
-    public override string ToString()
-    {
-        return $"{Start}:{End}";
-    }
+    public override string ToString() => $"{Start}:{End}";
 
-    public override int GetHashCode()
-    {
-        return string.GetHashCode(ToString());
-    }
+    public override int GetHashCode() => string.GetHashCode(ToString());
 
-    public override bool Equals(object? other)
-    {
-        return other is TextSpan span && Equals(span);
-    }
+    public override bool Equals(object? other) => other is TextSpan span && Equals(span);
 
-    public static bool operator ==(TextSpan left, TextSpan right)
-    {
-        return left.Equals(right);
-    }
+    public static bool operator ==(TextSpan left, TextSpan right) => left.Equals(right);
 
-    public static bool operator !=(TextSpan left, TextSpan right)
-    {
-        return !(left == right);
-    }
+    public static bool operator !=(TextSpan left, TextSpan right) => !(left == right);
 }

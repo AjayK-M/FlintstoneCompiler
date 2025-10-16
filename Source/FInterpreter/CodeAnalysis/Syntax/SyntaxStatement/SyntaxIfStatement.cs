@@ -4,7 +4,7 @@ using FInterpreter.CodeAnalysis.Text;
 namespace FInterpreter.CodeAnalysis.Syntax;
 
 internal sealed class SyntaxIfStatement(SourceText text, ImmutableArray<SyntaxConditionSet> conditionSets,
-    ImmutableArray<SyntaxStatement> bodyStatements)
+  ImmutableArray<SyntaxStatement> bodyStatements)
 : SyntaxStatement(text)
 {
     public override SyntaxKind Kind => SyntaxKind.IfStatement;

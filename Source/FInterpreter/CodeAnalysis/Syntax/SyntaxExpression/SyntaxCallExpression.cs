@@ -4,8 +4,8 @@ using FInterpreter.CodeAnalysis.Text;
 namespace FInterpreter.CodeAnalysis.Syntax;
 
 internal sealed class SyntaxCallExpression(SourceText text, SyntaxToken identifierToken,
-    SyntaxToken openParenthesisToken, ImmutableArray<SyntaxArgumentSet> argumentSets, SyntaxToken closeParenthesisToken,
-    ImmutableArray<SyntaxIndexSet> indexSets)
+  SyntaxToken openParenthesisToken, ImmutableArray<SyntaxArgumentSet> argumentSets, SyntaxToken closeParenthesisToken,
+  ImmutableArray<SyntaxIndexSet> indexSets)
 : SyntaxExpression(text)
 {
     public override SyntaxKind Kind => SyntaxKind.CallExpression;

@@ -17,28 +17,18 @@ public static class TextWriterExtensions
     public static void SetForeground(this TextWriter textWriter, ConsoleColor foregroundColor)
     {
         if (textWriter.IsConsoleOut())
-        {
             Console.ForegroundColor = foregroundColor;
-        }
     }
 
     public static void ResetColor(this TextWriter textWriter)
     {
         if (textWriter.IsConsoleOut())
-        {
             Console.ResetColor();
-        }
     }
 
-    public static void WriteSpace(this TextWriter textWriter)
-    {
-        textWriter.Write(" ");
-    }
+    public static void WriteSpace(this TextWriter textWriter) => textWriter.Write(" ");
 
-    public static void WriteTab(this TextWriter textWriter)
-    {
-        textWriter.Write("    ");
-    }
+    public static void WriteTab(this TextWriter textWriter) => textWriter.Write("    ");
 
     public static void WriteNumber(this TextWriter textWriter, string? text)
     {
@@ -79,7 +69,7 @@ public static class TextWriterExtensions
     {
         var diagnosticGroups = result.Diagnostics
             .Sort(static (x, y) => x.Location.Span.CompareTo(y.Location.Span))
-            .GroupBy(x => x.Location.Path);
+            .GroupBy(static x => x.Location.Path);
 
         foreach (var diagnosticGroup in diagnosticGroups)
         {

@@ -190,8 +190,5 @@ public sealed partial class SyntaxTree
     /// Returns the string representation of the source text.
     /// </summary>
     /// <returns>The source text as a string.</returns>
-    public override string ToString()
-    {
-        return Text.ToString();
-    }
+    public override string ToString() => Text.ToString();
 }

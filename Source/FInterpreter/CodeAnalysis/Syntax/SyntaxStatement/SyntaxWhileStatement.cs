@@ -3,7 +3,7 @@ using FInterpreter.CodeAnalysis.Text;
 namespace FInterpreter.CodeAnalysis.Syntax;
 
 internal sealed class SyntaxWhileStatement(SourceText text, SyntaxToken whileKeyword, SyntaxToken openParenthesisToken,
-    SyntaxExpression conditionExpression, SyntaxToken closeParenthesisToken, SyntaxStatement bodyStatement)
+  SyntaxExpression conditionExpression, SyntaxToken closeParenthesisToken, SyntaxStatement bodyStatement)
 : SyntaxStatement(text)
 {
     public override SyntaxKind Kind => SyntaxKind.WhileStatement;

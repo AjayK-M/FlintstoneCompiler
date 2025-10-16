@@ -5,7 +5,7 @@ using FInterpreter.CodeAnalysis.Evaluating;
 using FInterpreter.CodeAnalysis.Scoping;
 using FInterpreter.CodeAnalysis.Symbols;
 using FInterpreter.CodeAnalysis.Syntax;
-    
+
 namespace FInterpreter.CodeAnalysis.Files;
 
 /// <summary>
@@ -47,20 +47,18 @@ internal partial class FileManager
     /// </summary>
     public bool IsScript { get; }
 
-  /// <summary>
-  /// Returns a predicate to match an import component by its relative path.
-  /// </summary>
-  /// <param name="importPath">The import path to match.</param>
-  static Func<SyntaxImportComponent, bool> GetImportPath(string importPath)
-  {
-    return x => x.RelativePath.Value as string == importPath;
-  }
+    /// <summary>
+    /// Returns a predicate to match an import component by its relative path.
+    /// </summary>
+    /// <param name="importPath">The import path to match.</param>
+    static Func<SyntaxImportComponent, bool> GetImportPath(string importPath) =>
+        x => x.RelativePath.Value as string == importPath;
 
-  /// <summary>
-  /// Loads all files referenced by the root syntax tree, builds scopes, and collects diagnostics.
-  /// </summary>
-  /// <param name="rootTree">The root syntax tree.</param>
-  public void LoadFiles(SyntaxTree rootTree)
+    /// <summary>
+    /// Loads all files referenced by the root syntax tree, builds scopes, and collects diagnostics.
+    /// </summary>
+    /// <param name="rootTree">The root syntax tree.</param>
+    public void LoadFiles(SyntaxTree rootTree)
     {
         _trees.Add(RootPath, rootTree);
 
@@ -175,7 +173,7 @@ internal partial class FileManager
                 var importComponent = importComponents.First(GetImportPath(importPath));
 
                 var location = importComponent.LinkedSymbolToken.Location;
-                _diagnostics[basePath].ReportFileLoop(location, loop.Select(x => x.Path));
+                _diagnostics[basePath].ReportFileLoop(location, loop.Select(static x => x.Path));
             }
         }
     }
@@ -271,8 +269,9 @@ internal partial class FileManager
     /// <param name="path">The file path.</param>
     /// <returns>The scope.</returns>
     /// <exception cref="MissingScopeException">Thrown if the scope is not found.</exception>
-    public Scope GetScope(string path) => TryGetScope(path, out var scope) ?
-            scope : throw new MissingScopeException($"Could not get the scope for the file '{path}'.");
+    public Scope GetScope(string path) =>
+        TryGetScope(path, out var scope)
+            ? scope : throw new MissingScopeException($"Could not get the scope for the file '{path}'.");
 
     /// <summary>
     /// Gets the bound program for the specified path.

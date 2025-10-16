@@ -3,7 +3,7 @@ using FInterpreter.CodeAnalysis.Text;
 namespace FInterpreter.CodeAnalysis.Syntax;
 
 internal sealed class SyntaxToken(SourceText sourceText, SyntaxKind kind, int position, string text, object? value,
-    bool isMissing = false)
+  bool isMissing = false)
 : SyntaxNode(sourceText)
 {
     public override SyntaxKind Kind { get; } = kind;

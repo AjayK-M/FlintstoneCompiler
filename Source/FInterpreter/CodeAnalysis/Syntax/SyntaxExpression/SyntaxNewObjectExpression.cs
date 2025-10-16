@@ -4,7 +4,7 @@ using FInterpreter.CodeAnalysis.Text;
 namespace FInterpreter.CodeAnalysis.Syntax;
 
 internal sealed class SyntaxNewObjectExpression(SourceText text, SyntaxToken newKeyword, SyntaxToken identifierToken,
-    SyntaxToken openParenthesisToken, ImmutableArray<SyntaxArgumentSet> argumentSets, SyntaxToken closeParenthesisToken)
+  SyntaxToken openParenthesisToken, ImmutableArray<SyntaxArgumentSet> argumentSets, SyntaxToken closeParenthesisToken)
 : SyntaxExpression(text)
 {
     public override SyntaxKind Kind => SyntaxKind.NewObjectExpression;

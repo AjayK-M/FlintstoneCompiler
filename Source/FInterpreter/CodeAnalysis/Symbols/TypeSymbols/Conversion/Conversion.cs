@@ -7,9 +7,7 @@ internal sealed class Conversion(ConversionType type)
     public static ConversionType Classify(TypeSymbol from, TypeSymbol to)
     {
         if (from == to || (from != BuiltInTypes.Void && to == BuiltInTypes.Any))
-        {
             return ConversionType.Identity;
-        }
 
         if (to is IConverter converter)
         {

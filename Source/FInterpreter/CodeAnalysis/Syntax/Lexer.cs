@@ -155,7 +155,9 @@ internal sealed class Lexer(SourceText text)
         if (!isDouble)
         {
             if (!int.TryParse(text, out var value))
+            {
                 Diagnostics.ReportInvalidValue(location, text, BuiltInTypes.Int.Name);
+            }
             else
             {
                 _kind = SyntaxKind.IntegerToken;
@@ -165,7 +167,9 @@ internal sealed class Lexer(SourceText text)
         else
         {
             if (text.EndsWith('.') || !double.TryParse(text, out var value))
+            {
                 Diagnostics.ReportInvalidValue(location, text, BuiltInTypes.Double.Name);
+            }
             else
             {
                 _kind = SyntaxKind.DoubleToken;

@@ -4,7 +4,7 @@ using FInterpreter.CodeAnalysis.Text;
 namespace FInterpreter.CodeAnalysis.Syntax;
 
 internal sealed class SyntaxTypeSet(SourceText text, SyntaxToken identifierToken,
-    ImmutableArray<SyntaxToken> openSquareBracketTokens, ImmutableArray<SyntaxToken> closeSquareBracketTokens)
+  ImmutableArray<SyntaxToken> openSquareBracketTokens, ImmutableArray<SyntaxToken> closeSquareBracketTokens)
 : SyntaxSet(text)
 {
     public override SyntaxKind Kind => SyntaxKind.TypeSet;

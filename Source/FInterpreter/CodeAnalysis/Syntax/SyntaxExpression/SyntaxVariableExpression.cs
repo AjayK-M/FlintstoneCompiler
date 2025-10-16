@@ -4,7 +4,7 @@ using FInterpreter.CodeAnalysis.Text;
 namespace FInterpreter.CodeAnalysis.Syntax;
 
 internal sealed class SyntaxVariableExpression(SourceText text, SyntaxToken identifierToken,
-    ImmutableArray<SyntaxIndexSet> indexSets)
+  ImmutableArray<SyntaxIndexSet> indexSets)
 : SyntaxExpression(text)
 {
     public override SyntaxKind Kind => SyntaxKind.VariableExpression;

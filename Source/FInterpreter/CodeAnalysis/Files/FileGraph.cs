@@ -4,28 +4,16 @@ internal partial class FileManager
 {
     private record class NodePath(string Path, string RelativePath)
     {
-        public static implicit operator (string, string)(NodePath value)
-        {
-            return (value.Path, value.RelativePath);
-        }
+        public static implicit operator (string, string)(NodePath value) => (value.Path, value.RelativePath);
 
-        public static implicit operator NodePath((string, string) value)
-        {
-            return new NodePath(value.Item1, value.Item2);
-        }
+        public static implicit operator NodePath((string, string) value) => new(value.Item1, value.Item2);
     }
 
     private record class ChildNode(Node Node, string RelativePath)
     {
-        public static implicit operator (Node, string)(ChildNode value)
-        {
-            return (value.Node, value.RelativePath);
-        }
+        public static implicit operator (Node, string)(ChildNode value) => (value.Node, value.RelativePath);
 
-        public static implicit operator ChildNode((Node, string) value)
-        {
-            return new ChildNode(value.Item1, value.Item2);
-        }
+        public static implicit operator ChildNode((Node, string) value) => new(value.Item1, value.Item2);
     }
 
     private class Node(string key)
@@ -74,9 +62,7 @@ internal partial class FileManager
             {
                 visited[node.Key] = true;
                 foreach (var parentNode in node.Parents.Where(parentNode => visited[parentNode.Key] == false))
-                {
                     ReverseDFS(parentNode);
-                }
 
                 postOrder.Add(node.Key);
             }
@@ -86,9 +72,7 @@ internal partial class FileManager
                 visited[node.Key] = true;
                 loop.Add((node.Key, relativePath));
                 foreach (var childNode in node.Children.Where(childNode => visited[childNode.Node.Key] == false))
-                {
                     DFS(childNode.Node, loop, childNode.RelativePath);
-                }
             }
         }
     }

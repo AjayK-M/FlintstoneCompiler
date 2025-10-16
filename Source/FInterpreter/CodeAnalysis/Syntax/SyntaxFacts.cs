@@ -78,15 +78,14 @@ internal static class SyntaxFacts
     /// <summary>
     /// Maps compound keyword strings to their corresponding <see cref="SyntaxKind"/>.
     /// </summary>
-    private static readonly Dictionary<string, SyntaxKind> Compounds = new()
-    {
-        ["else if"] = SyntaxKind.ElseIfCompound
-    };
+    private static readonly Dictionary<string, SyntaxKind> Compounds =
+        new() { ["else if"] = SyntaxKind.ElseIfCompound };
 
     /// <summary>
     /// Contains all <see cref="SyntaxKind"/> values that are unary operators.
     /// </summary>
-    private static readonly HashSet<SyntaxKind> UnaryOperatorKinds = [.. Enum.GetValues<SyntaxKind>().Where(k => GetUnaryOperatorPrecedence(k) > 0)];
+    private static readonly HashSet<SyntaxKind> UnaryOperatorKinds =
+        [.. Enum.GetValues<SyntaxKind>().Where(static k => GetUnaryOperatorPrecedence(k) > 0)];
 
     /// <summary>
     /// Gets all <see cref="SyntaxKind"/> values that are unary operators.
@@ -106,7 +105,8 @@ internal static class SyntaxFacts
     /// <summary>
     /// Contains all <see cref="SyntaxKind"/> values that are binary operators.
     /// </summary>
-    private static readonly HashSet<SyntaxKind> BinaryOperatorKinds = [.. Enum.GetValues<SyntaxKind>().Where(k => GetBinaryOperatorPrecedence(k) > 0)];
+    private static readonly HashSet<SyntaxKind> BinaryOperatorKinds =
+        [.. Enum.GetValues<SyntaxKind>().Where(static k => GetBinaryOperatorPrecedence(k) > 0)];
 
     /// <summary>
     /// Gets all <see cref="SyntaxKind"/> values that are binary operators.

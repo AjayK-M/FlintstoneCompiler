@@ -21,8 +21,5 @@ public readonly struct TextLocation
     public int EndLine { get; }
     public int EndCharacter { get; }
 
-    public override string ToString()
-    {
-        return $"{Path}({StartLine}:{StartCharacter})";
-    }
+    public override string ToString() => $"{Path}({StartLine}:{StartCharacter})";
 }

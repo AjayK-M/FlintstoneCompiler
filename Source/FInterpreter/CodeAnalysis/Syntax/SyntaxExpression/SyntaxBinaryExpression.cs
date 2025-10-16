@@ -3,7 +3,7 @@ using FInterpreter.CodeAnalysis.Text;
 namespace FInterpreter.CodeAnalysis.Syntax;
 
 internal sealed class SyntaxBinaryExpression(SourceText text, SyntaxExpression leftOperand, SyntaxToken operatorToken,
-    SyntaxExpression rightOperand)
+  SyntaxExpression rightOperand)
 : SyntaxExpression(text)
 {
     public override SyntaxKind Kind => SyntaxKind.BinaryExpression;

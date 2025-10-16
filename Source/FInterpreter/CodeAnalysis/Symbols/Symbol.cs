@@ -9,10 +9,7 @@ public abstract class Symbol
     /// Initializes a new instance of the <see cref="Symbol"/> class with the specified name.
     /// </summary>
     /// <param name="name">The name of the symbol.</param>
-    private protected Symbol(string name)
-    {
-        Name = name;
-    }
+    private protected Symbol(string name) => Name = name;
 
     /// <summary>
     /// Gets the kind of the symbol.
@@ -28,11 +25,8 @@ public abstract class Symbol
     /// Writes the symbol to the specified <see cref="TextWriter"/>.
     /// </summary>
     /// <param name="textWriter">The text writer to write to.</param>
-    public void WriteTo(TextWriter textWriter)
-    {
-        SymbolWriter.WriteTo(this, textWriter);
-    }
-    
+    public void WriteTo(TextWriter textWriter) => SymbolWriter.WriteTo(this, textWriter);
+
     /// <summary>
     /// Returns a string representation of the symbol.
     /// </summary>

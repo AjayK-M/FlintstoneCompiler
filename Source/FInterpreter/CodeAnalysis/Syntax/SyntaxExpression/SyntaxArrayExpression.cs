@@ -4,7 +4,7 @@ using FInterpreter.CodeAnalysis.Text;
 namespace FInterpreter.CodeAnalysis.Syntax;
 
 internal sealed class SyntaxArrayExpression(SourceText text, SyntaxToken openSquareBracketToken,
-    ImmutableArray<SyntaxArraySet> arraySets, SyntaxToken closeSquareBracketToken)
+  ImmutableArray<SyntaxArraySet> arraySets, SyntaxToken closeSquareBracketToken)
 : SyntaxExpression(text)
 {
     public override SyntaxKind Kind => SyntaxKind.ArrayExpression;

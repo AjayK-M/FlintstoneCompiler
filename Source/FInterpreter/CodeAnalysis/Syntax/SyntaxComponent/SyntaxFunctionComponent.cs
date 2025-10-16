@@ -3,10 +3,9 @@ using FInterpreter.CodeAnalysis.Text;
 
 namespace FInterpreter.CodeAnalysis.Syntax;
 
-internal sealed class SyntaxFunctionComponent(SourceText text, SyntaxToken? exportToken,
-    SyntaxToken functionKeyword, SyntaxToken identifierToken, SyntaxToken openParenthesisToken,
-    ImmutableArray<SyntaxParameterSet> parameterSets, SyntaxToken closeParenthesisToken, SyntaxToken? colonToken,
-    SyntaxTypeSet? typeSet, SyntaxStatement bodyStatement)
+internal sealed class SyntaxFunctionComponent(SourceText text, SyntaxToken? exportToken, SyntaxToken functionKeyword,
+  SyntaxToken identifierToken, SyntaxToken openParenthesisToken, ImmutableArray<SyntaxParameterSet> parameterSets,
+  SyntaxToken closeParenthesisToken, SyntaxToken? colonToken, SyntaxTypeSet? typeSet, SyntaxStatement bodyStatement)
 : SyntaxComponent(text)
 {
     public override SyntaxKind Kind => SyntaxKind.FunctionComponent;

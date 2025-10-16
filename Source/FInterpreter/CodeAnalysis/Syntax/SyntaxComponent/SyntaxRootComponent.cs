@@ -10,25 +10,17 @@ internal sealed class SyntaxRootComponent(SourceText text, ImmutableArray<Syntax
 
     public ImmutableArray<SyntaxComponent> Components { get; } = components;
 
-    public ImmutableArray<SyntaxPropertyComponent> GetPropertyComponents()
-    {
-        return [.. Components.OfType<SyntaxPropertyComponent>()];
-    }
+    public ImmutableArray<SyntaxPropertyComponent> GetPropertyComponents() =>
+        [.. Components.OfType<SyntaxPropertyComponent>()];
 
-    public ImmutableArray<SyntaxFunctionComponent> GetFunctionComponents()
-    {
-        return [.. Components.OfType<SyntaxFunctionComponent>()];
-    }
+    public ImmutableArray<SyntaxFunctionComponent> GetFunctionComponents() =>
+        [.. Components.OfType<SyntaxFunctionComponent>()];
 
-    public ImmutableArray<SyntaxClassComponent> GetClassComponents()
-    {
-        return [.. Components.OfType<SyntaxClassComponent>()];
-    }
+    public ImmutableArray<SyntaxClassComponent> GetClassComponents() =>
+        [.. Components.OfType<SyntaxClassComponent>()];
 
-    public ImmutableArray<SyntaxImportComponent> GetImportComponents()
-    {
-        return [.. Components.OfType<SyntaxImportComponent>()];
-    }
+    public ImmutableArray<SyntaxImportComponent> GetImportComponents() =>
+        [.. Components.OfType<SyntaxImportComponent>()];
 
     protected override IEnumerable<SyntaxNode> GetChildren()
     {

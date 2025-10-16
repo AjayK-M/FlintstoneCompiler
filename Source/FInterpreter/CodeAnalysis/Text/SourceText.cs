@@ -50,10 +50,7 @@ internal sealed class SourceText
     /// <param name="text">The source text.</param>
     /// <param name="path">The file path associated with the source text.</param>
     /// <returns>A new <see cref="SourceText"/> instance.</returns>
-    public static SourceText From(string text, string path)
-    {
-        return new SourceText(text, path);
-    }
+    public static SourceText From(string text, string path) => new(text, path);
 
     /// <summary>
     /// Parses the source text into lines.
@@ -75,7 +72,9 @@ internal sealed class SourceText
             var lineBreakWidth = nonUnixChecker == Environment.NewLine ? 2 : unixChecker == Environment.NewLine ? 1 : 0;
 
             if (lineBreakWidth == 0)
+            {
                 position++;
+            }
             else
             {
                 var lineLength = position - lineStart;
@@ -115,10 +114,7 @@ internal sealed class SourceText
     /// Returns the entire source text as a string.
     /// </summary>
     /// <returns>The source text.</returns>
-    public override string ToString()
-    {
-        return _text;
-    }
+    public override string ToString() => _text;
 
     /// <summary>
     /// Returns a substring of the source text.
@@ -126,8 +122,5 @@ internal sealed class SourceText
     /// <param name="start">The starting index.</param>
     /// <param name="length">The length of the substring.</param>
     /// <returns>The substring of the source text.</returns>
-    public string ToString(int start, int length)
-    {
-        return _text.Substring(start, length);
-    }
+    public string ToString(int start, int length) => _text.Substring(start, length);
 }

@@ -4,8 +4,8 @@ using FInterpreter.CodeAnalysis.Text;
 namespace FInterpreter.CodeAnalysis.Syntax;
 
 internal sealed class SyntaxClassComponent(SourceText text, SyntaxToken? exportToken, SyntaxToken classKeyword,
-    SyntaxToken identifierToken, SyntaxToken openParenthesisToken, ImmutableArray<SyntaxParameterSet> parameterSets,
-    SyntaxToken closeParenthesisToken, SyntaxToken openBraceToken, SyntaxRootComponent root, SyntaxToken closeBraceToken)
+  SyntaxToken identifierToken, SyntaxToken openParenthesisToken, ImmutableArray<SyntaxParameterSet> parameterSets,
+  SyntaxToken closeParenthesisToken, SyntaxToken openBraceToken, SyntaxRootComponent root, SyntaxToken closeBraceToken)
 : SyntaxComponent(text)
 {
     public override SyntaxKind Kind => SyntaxKind.ClassComponent;

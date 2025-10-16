@@ -4,7 +4,7 @@ using FInterpreter.CodeAnalysis.Text;
 namespace FInterpreter.CodeAnalysis.Syntax;
 
 internal sealed class SyntaxAccessExpression(SourceText text, ImmutableArray<SyntaxDotSet> dotSets,
-    SyntaxExpression memberExpression)
+  SyntaxExpression memberExpression)
 : SyntaxExpression(text)
 {
     public override SyntaxKind Kind => SyntaxKind.AccessExpression;

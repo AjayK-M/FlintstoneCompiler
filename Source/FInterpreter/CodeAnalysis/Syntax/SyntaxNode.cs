@@ -17,7 +17,8 @@ internal abstract class SyntaxNode
     public SyntaxNode(SourceText text)
     {
         _text = text;
-        _children = new Lazy<ImmutableArray<SyntaxNode>>(() => [.. GetChildren()], mode: LazyThreadSafetyMode.ExecutionAndPublication);
+        _children = new Lazy<ImmutableArray<SyntaxNode>>(() =>
+            [.. GetChildren()], mode: LazyThreadSafetyMode.ExecutionAndPublication);
     }
 
     /// <summary>
