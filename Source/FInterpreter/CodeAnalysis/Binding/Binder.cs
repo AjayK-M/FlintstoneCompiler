@@ -7,28 +7,46 @@ using FInterpreter.CodeAnalysis.Text;
 
 namespace FInterpreter.CodeAnalysis.Binding;
 
+/// <summary>
+/// Responsible for binding syntax nodes to their semantic representations, performing type checking,
+/// and reporting diagnostics.
+/// </summary>
 internal sealed class Binder(BoundScope boundScope, BinderData data)
 {
+    /// <summary>
+    /// Used for generating unique label indices.
+    /// </summary>
     private static int _labelIndex = 0;
-    private readonly static Stack<Tuple<BoundLabel, BoundLabel>> _loopLabels = new();
+
+    /// <summary>
+    /// Stack for managing loop labels (continue/break) during binding.
+    /// </summary>
+    private readonly static Stack<(BoundLabel Continue, BoundLabel Break)> _loopLabels = new();
 
     private readonly BoundScope _boundScope = boundScope;
     private readonly BinderData _data = data;
 
+    /// <summary>
+    /// Gets the diagnostics collected during binding.
+    /// </summary>
     public DiagnosticBag Diagnostics { get; } = new();
 
-    public static string GetLabelSting()
-    {
-        return _labelIndex++.ToString();
-    }
+    /// <summary>
+    /// Returns a unique string for label generation.
+    /// </summary>
+    public static string GetLabelString() => _labelIndex++.ToString();
 
+    /// <summary>
+    /// Binds a syntax root component to a <see cref="BoundRootComponent"/>.
+    /// </summary>
+    /// <param name="syntaxRoot">The syntax root component.</param>
+    /// <returns>The bound root component.</returns>
     public BoundRootComponent Bind(SyntaxRootComponent syntaxRoot)
     {
-        var components = ImmutableArray.CreateBuilder<BoundComponent>();
         var statementComponents = ImmutableArray.CreateBuilder<BoundStatementComponent>();
+        var components = ImmutableArray.CreateBuilder<BoundComponent>();
 
-        var syntaxComponents = syntaxRoot.Components;
-        foreach (var syntaxComponent in syntaxComponents)
+        foreach (var syntaxComponent in syntaxRoot.Components)
         {
             BoundComponent? component = syntaxComponent switch
             {
@@ -41,81 +59,72 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
             };
 
             if (component is BoundStatementComponent statementComponent)
-            {
                 statementComponents.Add(statementComponent);
-            }
             else if (component != null)
-            {
                 components.Add(component);
-            }
         }
 
-        var statements = statementComponents.Select(GetStatement());
+        var statements = statementComponents.Select(static x => x.Statement);
         var rootStatement = new BoundBlockStatement([.. statements]);
         var loweredStatement = Lowerer.Lower(rootStatement);
-
         components.Add(new BoundStatementComponent(loweredStatement));
 
         return new BoundRootComponent(components.ToImmutableArray());
-
-        static Func<BoundStatementComponent, BoundStatement> GetStatement()
-        {
-            return static x => x.Statement;
-        }
     }
 
+    /// <summary>
+    /// Binds an import component.
+    /// </summary>
     private BoundImportComponent? BindImportComponent(SyntaxImportComponent syntaxComponent)
     {
         var nameToken = syntaxComponent.NameToken ?? syntaxComponent.LinkedSymbolToken;
         if (nameToken.IsMissing)
-        {
             return null;
-        }
 
         var import = _boundScope.GetScopeSymbol<ImportSymbol>(nameToken.Text);
 
         return new BoundImportComponent(import);
     }
 
+    /// <summary>
+    /// Binds a property component.
+    /// </summary>
     private BoundPropertyComponent? BindPropertyComponent(SyntaxPropertyComponent syntaxComponent)
     {
         if (syntaxComponent.IdentifierToken.IsMissing)
-        {
             return null;
-        }
 
         var name = syntaxComponent.IdentifierToken.Text;
         var property = _boundScope.GetScopeSymbol<PropertyVariableSymbol>(name);
-        var syntaxSourceExpression = syntaxComponent.SourceExpression;
-        var sourceExpression = BindExpression(syntaxSourceExpression, isVoidValid: false);
+        var sourceExpression = BindExpression(syntaxComponent.SourceExpression, isVoidValid: false);
+
+        if (property.Type == BuiltInTypes.Any)
+            property.Type = sourceExpression.Type;
 
         if (property.Type != sourceExpression.Type)
-        {
-            sourceExpression = BindConversion(syntaxSourceExpression, sourceExpression, property.Type);
-        }
+            sourceExpression = BindConversion(syntaxComponent.SourceExpression, sourceExpression, property.Type);
 
         return new BoundPropertyComponent(property, sourceExpression);
     }
 
+    /// <summary>
+    /// Binds a function component.
+    /// </summary>
     private BoundFunctionComponent? BindFunctionComponent(SyntaxFunctionComponent syntaxComponent)
     {
         if (syntaxComponent.IdentifierToken.IsMissing)
-        {
             return null;
-        }
 
         var name = syntaxComponent.IdentifierToken.Text;
         var function = _boundScope.GetScopeSymbol<FunctionSymbol>(name);
-
         var boundScope = _boundScope.GetChildScope(name);
-        var binder = new Binder(boundScope, new BinderData(_data.FileManager, _data.Path, function));
 
+        var binder = new Binder(boundScope, new BinderData(_data.FileManager, _data.Path, function));
         for (int i = 0; i < function.Parameters.Length; i++)
         {
             ParameterVariableSymbol? parameter = function.Parameters[i];
             binder._boundScope.TryDeclareVariable(parameter);
         }
-
         var statement = binder.BindStatement(syntaxComponent.BodyStatement);
         Diagnostics.AddRange(binder.Diagnostics);
 
@@ -138,17 +147,18 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
         return new BoundFunctionComponent(function, blockStatement);
     }
 
+    /// <summary>
+    /// Binds a class component.
+    /// </summary>
     private BoundClassComponent? BindClassComponent(SyntaxClassComponent syntaxComponent)
     {
         if (syntaxComponent.IdentifierToken.IsMissing)
-        {
             return null;
-        }
 
         var name = syntaxComponent.IdentifierToken.Text;
         var @class = _boundScope.GetScopeSymbol<ClassSymbol>(name);
-
         var boundScope = _boundScope.GetChildScope(name);
+
         var binder = new Binder(boundScope, _data);
         for (int i = 0; i < @class.Parameters.Length; i++)
         {
@@ -156,40 +166,43 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
             var globalVariable = binder._boundScope.GetScopeSymbol<GlobalVariableSymbol>(parameter.Name);
             binder._boundScope.TryDeclareVariable(globalVariable);
         }
-
         var root = binder.Bind(syntaxComponent.Root);
         Diagnostics.AddRange(binder.Diagnostics);
 
         return new BoundClassComponent(@class, root);
     }
 
-    private BoundStatementComponent? BindStatementComponent(SyntaxStatementComponent syntaxComponent)
-    {
-        return new BoundStatementComponent(BindStatement(syntaxComponent.Statement));
-    }
+    /// <summary>
+    /// Binds a statement component.
+    /// </summary>
+    private BoundStatementComponent? BindStatementComponent(SyntaxStatementComponent syntaxComponent) =>
+        new(BindStatement(syntaxComponent.Statement));
 
-    private static BoundExpressionStatement BindErrorStatement()
-    {
-        return new BoundExpressionStatement(new BoundErrorExpression());
-    }
+    /// <summary>
+    /// Returns a bound error statement.
+    /// </summary>
+    private static BoundExpressionStatement BindErrorStatement() => new(new BoundErrorExpression());
 
-    private BoundStatement BindStatement(SyntaxStatement syntaxStatement)
+    /// <summary>
+    /// Binds a syntax statement to a bound statement.
+    /// </summary>
+    private BoundStatement BindStatement(SyntaxStatement syntaxStatement) => syntaxStatement.Kind switch
     {
-        return syntaxStatement.Kind switch
-        {
-            SyntaxKind.BlockStatement => BindBlockStatement((SyntaxBlockStatement)syntaxStatement),
-            SyntaxKind.ExpressionStatement => BindExpressionStatement((SyntaxExpressionStatement)syntaxStatement),
-            SyntaxKind.VariableStatement => BindVariableStatement((SyntaxVariableStatement)syntaxStatement),
-            SyntaxKind.IfStatement => BindIfStatement((SyntaxIfStatement)syntaxStatement),
-            SyntaxKind.WhileStatement => BindWhileStatement((SyntaxWhileStatement)syntaxStatement),
-            SyntaxKind.ForStatement => BindForStatement((SyntaxForStatement)syntaxStatement),
-            SyntaxKind.ContinueStatement => BindContinueStatement((SyntaxContinueStatement)syntaxStatement),
-            SyntaxKind.BreakStatement => BindBreakStatement((SyntaxBreakStatement)syntaxStatement),
-            SyntaxKind.ReturnStatement => BindReturnStatement((SyntaxReturnStatement)syntaxStatement),
-            _ => throw new Exception($"Unexpected syntax statement kind: {syntaxStatement.Kind}."),
-        };
-    }
+        SyntaxKind.BlockStatement => BindBlockStatement((SyntaxBlockStatement)syntaxStatement),
+        SyntaxKind.ExpressionStatement => BindExpressionStatement((SyntaxExpressionStatement)syntaxStatement),
+        SyntaxKind.VariableStatement => BindVariableStatement((SyntaxVariableStatement)syntaxStatement),
+        SyntaxKind.IfStatement => BindIfStatement((SyntaxIfStatement)syntaxStatement),
+        SyntaxKind.WhileStatement => BindWhileStatement((SyntaxWhileStatement)syntaxStatement),
+        SyntaxKind.ForStatement => BindForStatement((SyntaxForStatement)syntaxStatement),
+        SyntaxKind.ContinueStatement => BindContinueStatement((SyntaxContinueStatement)syntaxStatement),
+        SyntaxKind.BreakStatement => BindBreakStatement((SyntaxBreakStatement)syntaxStatement),
+        SyntaxKind.ReturnStatement => BindReturnStatement((SyntaxReturnStatement)syntaxStatement),
+        _ => throw new Exception($"Unexpected syntax statement kind: {syntaxStatement.Kind}."),
+    };
 
+    /// <summary>
+    /// Binds a block statement.
+    /// </summary>
     private BoundBlockStatement BindBlockStatement(SyntaxBlockStatement syntaxStatement)
     {
         var statements = ImmutableArray.CreateBuilder<BoundStatement>();
@@ -208,6 +221,9 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
         return new BoundBlockStatement(statements.ToImmutableArray());
     }
 
+    /// <summary>
+    /// Binds an expression statement.
+    /// </summary>
     private BoundExpressionStatement BindExpressionStatement(SyntaxExpressionStatement syntaxStatement)
     {
         var expression = BindExpression(syntaxStatement.Expression);
@@ -216,35 +232,38 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
         {
             var expressionToCheck = expression;
             if (expression is BoundAccessExpression accessExpression)
-            {
                 expressionToCheck = accessExpression.MemberExpression;
-            }
 
             if (expressionToCheck is not BoundAssignmentExpression and not BoundCallExpression)
-            {
                 Diagnostics.ReportInvalidExpression(syntaxStatement.Expression.Location);
-            }
         }
 
         return new BoundExpressionStatement(expression);
     }
 
+    /// <summary>
+    /// Binds a variable statement.
+    /// </summary>
     private BoundVariableStatement BindVariableStatement(SyntaxVariableStatement syntaxStatement)
     {
         var name = syntaxStatement.IdentifierToken.Text;
         var variable = _boundScope.GetScopeSymbol<VariableSymbol>(name);
-
         var expression = BindExpression(syntaxStatement.SourceExpression, isVoidValid: false);
+
+        if (variable.Type == BuiltInTypes.Any)
+            variable.Type = expression.Type;
+
         if (expression.Type != variable.Type)
-        {
             expression = BindConversion(syntaxStatement.SourceExpression, expression, variable.Type);
-        }
 
         _boundScope.TryDeclareVariable(variable);
 
         return new BoundVariableStatement(variable, expression);
     }
 
+    /// <summary>
+    /// Binds an if statement.
+    /// </summary>
     private BoundIfStatement BindIfStatement(SyntaxIfStatement syntaxStatement)
     {
         var conditionExpressions = ImmutableArray.CreateBuilder<BoundExpression>();
@@ -253,18 +272,13 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
         for (int i = 0; i < syntaxStatement.ConditionSets.Length; i++)
         {
             var syntaxConditionSet = syntaxStatement.ConditionSets[i];
-            var syntaxBodyStatement = syntaxStatement.BodyStatements[i];
-
             BoundExpression? conditionExpression;
             if (syntaxConditionSet.ConditionExpression != null)
-            {
                 conditionExpression = BindExpression(syntaxConditionSet.ConditionExpression, BuiltInTypes.Bool);
-            }
             else
-            {
                 conditionExpression = new BoundLiteralExpression(true);
-            }
 
+            var syntaxBodyStatement = syntaxStatement.BodyStatements[i];
             var bodyStatement = BindStatement(syntaxBodyStatement);
             if (bodyStatement is not BoundBlockStatement)
             {
@@ -280,11 +294,14 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
         return new BoundIfStatement(conditionExpressions.ToImmutableArray(), bodyStatements.ToImmutableArray());
     }
 
+    /// <summary>
+    /// Binds a while statement.
+    /// </summary>
     private BoundWhileStatement BindWhileStatement(SyntaxWhileStatement syntaxStatement)
     {
-        var continueLabel = new BoundLabel(GetLabelSting());
-        var breakLabel = new BoundLabel(GetLabelSting());
-        _loopLabels.Push(new Tuple<BoundLabel, BoundLabel>(continueLabel, breakLabel));
+        var continueLabel = new BoundLabel(GetLabelString());
+        var breakLabel = new BoundLabel(GetLabelString());
+        _loopLabels.Push((continueLabel, breakLabel));
 
         var conditionExpression = BindExpression(syntaxStatement.ConditionExpression, BuiltInTypes.Bool);
 
@@ -301,11 +318,14 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
         return new BoundWhileStatement(continueLabel, breakLabel, conditionExpression, bodyStatement);
     }
 
+    /// <summary>
+    /// Binds a for statement.
+    /// </summary>
     private BoundForStatement BindForStatement(SyntaxForStatement syntaxStatement)
     {
-        var continueLabel = new BoundLabel(GetLabelSting());
-        var breakLabel = new BoundLabel(GetLabelSting());
-        _loopLabels.Push(new Tuple<BoundLabel, BoundLabel>(continueLabel, breakLabel));
+        var continueLabel = new BoundLabel(GetLabelString());
+        var breakLabel = new BoundLabel(GetLabelString());
+        _loopLabels.Push((continueLabel, breakLabel));
 
         var startExpression = BindExpression(syntaxStatement.StartExpression, BuiltInTypes.Int);
         var endExpression = BindExpression(syntaxStatement.EndExpression, BuiltInTypes.Int);
@@ -332,6 +352,9 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
         return new BoundForStatement(continueLabel, breakLabel, variable, startExpression, endExpression, statement);
     }
 
+    /// <summary>
+    /// Binds a continue statement.
+    /// </summary>
     private BoundStatement BindContinueStatement(SyntaxContinueStatement syntaxStatement)
     {
         if (_loopLabels.Count == 0)
@@ -343,9 +366,12 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
         }
 
         var loopLabel = _loopLabels.Peek();
-        return new BoundGotoStatement(loopLabel.Item1);
+        return new BoundGotoStatement(loopLabel.Continue);
     }
 
+    /// <summary>
+    /// Binds a break statement.
+    /// </summary>
     private BoundStatement BindBreakStatement(SyntaxBreakStatement syntaxStatement)
     {
         if (_loopLabels.Count == 0)
@@ -357,9 +383,12 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
         }
 
         var loopLabel = _loopLabels.Peek();
-        return new BoundGotoStatement(loopLabel.Item2);
+        return new BoundGotoStatement(loopLabel.Break);
     }
 
+    /// <summary>
+    /// Binds a return statement.
+    /// </summary>
     private BoundStatement BindReturnStatement(SyntaxReturnStatement syntaxStatement)
     {
         var function = _data.Function;
@@ -386,40 +415,38 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
 
         var expression = BindExpression(syntaxStatement.Expression);
         if (expression.Type != BuiltInTypes.Error && expression.Type != function.Type)
-        {
             expression = BindConversion(syntaxStatement.Expression, expression, function.Type);
-        }
 
         return new BoundReturnStatement(expression);
     }
 
-    private BoundExpression BindExpression(SyntaxExpression syntaxExpression)
+    /// <summary>
+    /// Binds a syntax expression to a bound expression.
+    /// </summary>
+    private BoundExpression BindExpression(SyntaxExpression syntaxExpression) => syntaxExpression.Kind switch
     {
-        var expression = syntaxExpression.Kind switch
-        {
-            SyntaxKind.ParenthesisExpression => BindParenthesisExpression((SyntaxParenthesisExpression)syntaxExpression),
-            SyntaxKind.LiteralExpression => BindLiteralExpression((SyntaxLiteralExpression)syntaxExpression),
-            SyntaxKind.VariableExpression => BindVariableExpression((SyntaxVariableExpression)syntaxExpression),
-            SyntaxKind.AssignmentExpression => BindAssignmentExpression((SyntaxAssignmentExpression)syntaxExpression),
-            SyntaxKind.UnaryExpression => BindUnaryExpression((SyntaxUnaryExpression)syntaxExpression),
-            SyntaxKind.BinaryExpression => BindBinaryExpression((SyntaxBinaryExpression)syntaxExpression),
-            SyntaxKind.ArrayExpression => BindArrayExpression((SyntaxArrayExpression)syntaxExpression),
-            SyntaxKind.CallExpression => BindCallExpression((SyntaxCallExpression)syntaxExpression),
-            SyntaxKind.NewObjectExpression => BindNewObjectExpression((SyntaxNewObjectExpression)syntaxExpression),
-            SyntaxKind.AccessExpression => BindAccessExpression((SyntaxAccessExpression)syntaxExpression),
-            _ => throw new Exception($"Unexpected syntax expression kind: {syntaxExpression.Kind}."),
-        };
+        SyntaxKind.ParenthesisExpression => BindParenthesisExpression((SyntaxParenthesisExpression)syntaxExpression),
+        SyntaxKind.LiteralExpression => BindLiteralExpression((SyntaxLiteralExpression)syntaxExpression),
+        SyntaxKind.VariableExpression => BindVariableExpression((SyntaxVariableExpression)syntaxExpression),
+        SyntaxKind.AssignmentExpression => BindAssignmentExpression((SyntaxAssignmentExpression)syntaxExpression),
+        SyntaxKind.UnaryExpression => BindUnaryExpression((SyntaxUnaryExpression)syntaxExpression),
+        SyntaxKind.BinaryExpression => BindBinaryExpression((SyntaxBinaryExpression)syntaxExpression),
+        SyntaxKind.ArrayExpression => BindArrayExpression((SyntaxArrayExpression)syntaxExpression),
+        SyntaxKind.CallExpression => BindCallExpression((SyntaxCallExpression)syntaxExpression),
+        SyntaxKind.NewObjectExpression => BindNewObjectExpression((SyntaxNewObjectExpression)syntaxExpression),
+        SyntaxKind.AccessExpression => BindAccessExpression((SyntaxAccessExpression)syntaxExpression),
+        _ => throw new Exception($"Unexpected syntax expression kind: {syntaxExpression.Kind}."),
+    };
 
-        
+    /// <summary>
+    /// Binds a syntax expression to a specific type.
+    /// </summary>
+    private BoundExpression BindExpression(SyntaxExpression syntaxExpression, TypeSymbol type) =>
+        BindConversion(syntaxExpression, null, type);
 
-        return expression;
-    }
-
-    private BoundExpression BindExpression(SyntaxExpression syntaxExpression, TypeSymbol type)
-    {
-        return BindConversion(syntaxExpression, null, type);
-    }
-
+    /// <summary>
+    /// Binds a syntax expression, optionally allowing void type.
+    /// </summary>
     private BoundExpression BindExpression(SyntaxExpression syntaxExpression, bool isVoidValid)
     {
         var expression = BindExpression(syntaxExpression);
@@ -432,22 +459,25 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
         return expression;
     }
 
-    private BoundExpression BindParenthesisExpression(SyntaxParenthesisExpression syntaxExpression)
-    {
-        return BindExpression(syntaxExpression.EnclosedExpression);
-    }
+    /// <summary>
+    /// Binds a parenthesis expression.
+    /// </summary>
+    private BoundExpression BindParenthesisExpression(SyntaxParenthesisExpression syntaxExpression) =>
+        BindExpression(syntaxExpression.EnclosedExpression);
 
-    private static BoundLiteralExpression BindLiteralExpression(SyntaxLiteralExpression syntaxExpression)
-    {
-        return new BoundLiteralExpression(syntaxExpression.Value);
-    }
+    /// <summary>
+    /// Binds a literal expression.
+    /// </summary>
+    private static BoundLiteralExpression BindLiteralExpression(SyntaxLiteralExpression syntaxExpression) =>
+        new(syntaxExpression.Value);
 
+    /// <summary>
+    /// Binds a variable expression.
+    /// </summary>
     private BoundExpression BindVariableExpression(SyntaxVariableExpression syntaxExpression)
     {
         if (syntaxExpression.IdentifierToken.IsMissing)
-        {
             return new BoundErrorExpression();
-        }
 
         var name = syntaxExpression.IdentifierToken.Text;
         var variable = _boundScope.GetDeclaredVariable(name);
@@ -479,19 +509,19 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
 
         var indexExpressions = BindIndexSets(syntaxExpression.IndexSets, variable.Type);
         return !indexExpressions.HasValue
-            ? new BoundErrorExpression()
-            : new BoundVariableExpression(variable, indexExpressions.Value);
+            ? new BoundErrorExpression() : new BoundVariableExpression(variable, indexExpressions.Value);
     }
 
+    /// <summary>
+    /// Binds an assignment expression.
+    /// </summary>
     private BoundExpression BindAssignmentExpression(SyntaxAssignmentExpression syntaxExpression)
     {
         var expression = BindExpression(syntaxExpression.VariableExpression);
         if (expression is not BoundVariableExpression variableExpression)
         {
             if (expression is not BoundErrorExpression)
-            {
                 Diagnostics.ReportNotAValidAssignee(syntaxExpression.VariableExpression.Location);
-            }
             return new BoundErrorExpression();
         }
 
@@ -507,13 +537,14 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
         return new BoundAssignmentExpression(variableExpression, sourceExpression);
     }
 
+    /// <summary>
+    /// Binds a unary expression.
+    /// </summary>
     private BoundExpression BindUnaryExpression(SyntaxUnaryExpression syntaxExpression)
     {
         var operand = BindExpression(syntaxExpression.Operand);
         if (operand.Type == BuiltInTypes.Error)
-        {
             return new BoundErrorExpression();
-        }
 
         var unaryOperator = BoundUnaryOperator.Bind(syntaxExpression.OperatorToken.Kind, operand.Type);
         if (unaryOperator.OperatorKind == BoundUnaryOperatorKind.Error)
@@ -527,29 +558,33 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
         return new BoundUnaryExpression(unaryOperator, operand);
     }
 
+    /// <summary>
+    /// Binds a binary expression.
+    /// </summary>
     private BoundExpression BindBinaryExpression(SyntaxBinaryExpression syntaxExpression)
     {
         var leftOperand = BindExpression(syntaxExpression.LeftOperand);
         var rightOperand = BindExpression(syntaxExpression.RightOperand);
         if (leftOperand.Type == BuiltInTypes.Error || rightOperand.Type == BuiltInTypes.Error)
-        {
             return new BoundErrorExpression();
-        }
 
-        SyntaxKind kind = syntaxExpression.OperatorToken.Kind;
+        var kind = syntaxExpression.OperatorToken.Kind;
         var binaryOperator = BoundBinaryOperator.Bind(kind, leftOperand.Type, rightOperand.Type);
         if (binaryOperator.OperatorKind == BoundBinaryOperatorKind.Error)
         {
-            TextLocation location = syntaxExpression.OperatorToken.Location;
+            var location = syntaxExpression.OperatorToken.Location;
             var operatorText = syntaxExpression.OperatorToken.Text;
             Diagnostics.ReportUndefinedBinaryOperator(location, operatorText, leftOperand.Type.Name,
-                rightOperand.Type.Name);
+              rightOperand.Type.Name);
             return new BoundErrorExpression();
         }
 
         return new BoundBinaryExpression(leftOperand, binaryOperator, rightOperand);
     }
 
+    /// <summary>
+    /// Binds an array expression.
+    /// </summary>
     private BoundArrayExpression BindArrayExpression(SyntaxArrayExpression syntaxExpression)
     {
         var arrayElements = ImmutableArray.CreateBuilder<BoundExpression>();
@@ -559,7 +594,6 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
         {
             var arrayElement = BindExpression(syntaxArraySet.ElementExpression);
             arrayElements.Add(arrayElement);
-
             typeSet.Add(arrayElement.Type);
         }
 
@@ -570,12 +604,9 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
 
             var dimensions = arrayTypes.Select(static x => x.Dimension).Distinct();
             var dimension = dimensions.Min();
-
             var distinctTypes = arrayTypes.Select(static x => x.Type).Distinct();
-            type = dimensions.Count() == 1 && distinctTypes.Count() == 1
-                ? distinctTypes.First()
-                : BuiltInTypes.Any;
 
+            type = dimensions.Count() == 1 && distinctTypes.Count() == 1 ? distinctTypes.First() : BuiltInTypes.Any;
             type = type.GetArrayType(dimension + 1);
         }
         else if (typeSet.Count > 0 && typeSet.All(static x => x is not ArrayTypeSymbol))
@@ -587,6 +618,9 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
         return new BoundArrayExpression(type, arrayElements.ToImmutableArray());
     }
 
+    /// <summary>
+    /// Binds a call expression.
+    /// </summary>
     private BoundExpression BindCallExpression(SyntaxCallExpression syntaxExpression)
     {
         var location = syntaxExpression.IdentifierToken.Location;
@@ -631,9 +665,7 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
 
         var arguments = BindArguments(syntaxExpression.ArgumentSets, syntaxExpression.CloseParenthesisToken, function);
         if (!arguments.HasValue)
-        {
             return new BoundErrorExpression();
-        }
 
         var indexExpressions = BindIndexSets(syntaxExpression.IndexSets, function.Type);
         return !indexExpressions.HasValue
@@ -641,6 +673,9 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
             : new BoundCallExpression(function, import, arguments.Value, indexExpressions.Value);
     }
 
+    /// <summary>
+    /// Binds a new object expression.
+    /// </summary>
     private BoundExpression BindNewObjectExpression(SyntaxNewObjectExpression syntaxExpression)
     {
         var location = syntaxExpression.IdentifierToken.Location;
@@ -655,10 +690,12 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
 
         var arguments = BindArguments(syntaxExpression.ArgumentSets, syntaxExpression.CloseParenthesisToken, @class);
         return arguments == null
-            ? new BoundErrorExpression()
-            : new BoundNewObjectExpression(@class, import, arguments.Value);
+            ? new BoundErrorExpression() : new BoundNewObjectExpression(@class, import, arguments.Value);
     }
 
+    /// <summary>
+    /// Binds an access expression (e.g., member access).
+    /// </summary>
     private BoundExpression BindAccessExpression(SyntaxAccessExpression syntaxExpression)
     {
         var expressions = ImmutableArray.CreateBuilder<BoundExpression>();
@@ -671,14 +708,10 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
             var expression = binder.BindExpression(dotSet.Expression);
 
             if (binder != this)
-            {
                 Diagnostics.AddRange(binder.Diagnostics);
-            }
 
             if (expression.Type == BuiltInTypes.Error)
-            {
                 return new BoundErrorExpression();
-            }
 
             string className;
             switch (expression)
@@ -712,13 +745,16 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
         return new BoundAccessExpression(expressions.ToImmutableArray(), memberExpression);
     }
 
+    /// <summary>
+    /// Binds a conversion from one type to another.
+    /// </summary>
     private BoundExpression BindConversion(SyntaxExpression syntaxExpression, BoundExpression? expression,
-        TypeSymbol toType, bool allowExplicit = false)
+      TypeSymbol toType, bool allowExplicit = false)
     {
         var location = syntaxExpression.Location;
         expression ??= BindExpression(syntaxExpression);
 
-        TypeSymbol fromType = expression.Type;
+        var fromType = expression.Type;
         if (toType is ArrayTypeSymbol arrayType && fromType != arrayType)
         {
             if (syntaxExpression is SyntaxArrayExpression && expression is BoundArrayExpression)
@@ -753,6 +789,9 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
         return new BoundConversionExpression(toType, expression);
     }
 
+    /// <summary>
+    /// Binds an array to a specific array type.
+    /// </summary>
     private void BindArray(ArrayTypeSymbol arrayType, SyntaxExpression syntaxExpression, BoundExpression expression)
     {
         if (syntaxExpression is not SyntaxArrayExpression syntaxArrayExpression
@@ -764,9 +803,7 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
         }
 
         if (arrayType == expressionType)
-        {
             return;
-        }
 
         SyntaxExpression[][] currentSyntaxArrays =
             [[.. syntaxArrayExpression.ArraySets.Select(static x => x.ElementExpression)]];
@@ -811,12 +848,12 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
             currentBoundArrays = [.. nextBoundArrays];
         }
 
-        static Func<SyntaxArraySet, SyntaxExpression> GetElementExpression()
-        {
-            return static x => x.ElementExpression;
-        }
+        static Func<SyntaxArraySet, SyntaxExpression> GetElementExpression() => static x => x.ElementExpression;
     }
 
+    /// <summary>
+    /// Binds index sets for array or similar types.
+    /// </summary>
     private ImmutableArray<BoundExpression>? BindIndexSets(ImmutableArray<SyntaxIndexSet> IndexSets, TypeSymbol type)
     {
         var indexExpressions = ImmutableArray.CreateBuilder<BoundExpression>();
@@ -850,16 +887,17 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
             }
 
             if (foundError)
-            {
                 return null;
-            }
         }
 
         return indexExpressions.ToImmutableArray();
     }
 
+    /// <summary>
+    /// Binds arguments for function or class calls.
+    /// </summary>
     private ImmutableArray<BoundExpression>? BindArguments<T>(ImmutableArray<SyntaxArgumentSet> argumentSets,
-        SyntaxToken endToken, T symbol) where T : Symbol, IParameterizableSymbol
+      SyntaxToken endToken, T symbol) where T : Symbol, IParameterizableSymbol
     {
         var binder = _data.Class?.Base ?? this;
         var foundError = false;
@@ -871,7 +909,7 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
             if (argumentSets.Length < parameters.Length)
             {
                 binder.Diagnostics.ReportIncorrectArgumentCount(endToken.Location, symbolKind, symbol.Name,
-                    parameters.Length, argumentSets.Length);
+                  parameters.Length, argumentSets.Length);
             }
             else
             {
@@ -882,7 +920,7 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
                 var argumentsLocation = new TextLocation(text, argumentsSpan);
 
                 binder.Diagnostics.ReportIncorrectArgumentCount(argumentsLocation, symbolKind, symbol.Name,
-                    parameters.Length, argumentSets.Length);
+                  parameters.Length, argumentSets.Length);
             }
 
             foundError = true;
@@ -903,15 +941,14 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
             {
                 TextLocation location = argumentSets[i].ArgumentExpression.Location;
                 binder.Diagnostics.ReportIncorrectArgumentType(location, parameter.Name, parameter.Type.Name,
-                    argument.Type.Name);
+                  argument.Type.Name);
 
                 incorrectType = true;
                 foundError = true;
             }
 
             argument = incorrectType
-                ? argument
-                : binder.BindConversion(argumentSets[i].ArgumentExpression, argument, parameter.Type);
+                ? argument : binder.BindConversion(argumentSets[i].ArgumentExpression, argument, parameter.Type);
             arguments.Add(argument);
         }
 
