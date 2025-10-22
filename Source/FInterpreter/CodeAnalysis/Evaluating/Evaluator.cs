@@ -90,7 +90,7 @@ internal sealed class Evaluator
     }
 
     /// <summary>
-    /// Evaluates a block statement and implements control flow (labels, gotos, conditional gotos and returns).
+    /// Evaluates a block statement and implements control flow (labels, goto's, conditional goto's and returns).
     /// </summary>
     /// <param name="root">Bound block statement to evaluate.</param>
     /// <returns>Return value from the block when a return statement is hit; otherwise null.</returns>
