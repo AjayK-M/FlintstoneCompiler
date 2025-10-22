@@ -4,5 +4,5 @@ namespace FInterpreter.CodeAnalysis.Symbols;
 
 internal interface IBuiltInFunction
 {
-    public dynamic? Invoke(ImmutableArray<object> arguments);
+    public dynamic? Invoke(ImmutableArray<object?> arguments);
 }

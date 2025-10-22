@@ -51,7 +51,7 @@ internal sealed class Parser
     /// <summary>
     /// Gets the diagnostic bag containing parsing errors and warnings.
     /// </summary>
-    public DiagnosticBag Diagnostics { get; } = new();
+    public DiagnosticBag Diagnostics { get; } = [];
 
     private SyntaxToken Peek(int offset)
     {

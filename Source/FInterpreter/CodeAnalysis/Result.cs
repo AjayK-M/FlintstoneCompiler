@@ -25,10 +25,8 @@ public sealed class Result
     internal string Path { get; }
     public ImmutableArray<Diagnostic> Diagnostics { get; }
 
-    public IEnumerable<Symbol> ListSymbols()
-    {
-        return FileManager.TryGetScope(Path, out var scope) ? scope.Symbols.Values : [];
-    }
+    public IEnumerable<Symbol> ListSymbols() =>
+        FileManager.TryGetScope(Path, out var scope) ? scope.Symbols.Values : [];
 
     internal void EmitSyntaxTree(TextWriter treeWriter)
     {
@@ -40,47 +38,41 @@ public sealed class Result
     {
         var root = FileManager.GetProgram(Path).Root;
 
-        foreach (var importComponent in root.ImportComponents.Select(x => x.Value))
+        foreach (var importComponent in root.ImportComponents.Select(static x => x.Value))
         {
             importComponent.Import.WriteTo(treeWriter);
             treeWriter.WriteLine();
         }
-        if (!root.ImportComponents.IsEmpty)
-        {
-            treeWriter.WriteLine();
-        }
 
-        foreach (var propertyComponent in root.PropertyComponents.Select(x => x.Value))
+        if (!root.ImportComponents.IsEmpty)
+            treeWriter.WriteLine();
+
+        foreach (var propertyComponent in root.PropertyComponents.Select(static x => x.Value))
         {
             WriteProperty(treeWriter, propertyComponent);
             treeWriter.WriteLine();
         }
+
         if (!root.PropertyComponents.IsEmpty)
-        {
             treeWriter.WriteLine();
-        }
 
         root.Statement.WriteTo(treeWriter);
         treeWriter.WriteLine();
 
-        foreach (var functionComponent in root.FunctionComponents.Select(x => x.Value))
+        foreach (var functionComponent in root.FunctionComponents.Select(static x => x.Value))
         {
             WriteFunction(functionComponent.Function, functionComponent.Statement, treeWriter);
             treeWriter.WriteLine();
         }
 
-        foreach (var classComponent in root.ClassComponents.Select(x => x.Value))
-        {
+        foreach (var classComponent in root.ClassComponents.Select(static x => x.Value))
             WriteClass(classComponent.Class, classComponent.Root, treeWriter);
-        }
     }
 
     internal void EmitProgramTree(TextWriter? treeWriter, string symbolName)
     {
         if (treeWriter == null || string.IsNullOrEmpty(symbolName))
-        {
             return;
-        }
 
         bool dumped = false;
 
@@ -145,8 +137,7 @@ public sealed class Result
         propertyComponent.SourceExpression.WriteTo(treeWriter);
     }
 
-    private static void WriteFunction(
-        FunctionSymbol function, BoundBlockStatement statement, TextWriter textWriter)
+    private static void WriteFunction(FunctionSymbol function, BoundBlockStatement statement, TextWriter textWriter)
     {
         function.WriteTo(textWriter);
         textWriter.WriteLine();
@@ -201,6 +192,7 @@ public sealed class Result
 
             WriteFunction(functionComponent.Function, functionComponent.Statement, indentedTextWriter);
         });
+
         indentedTextWriter.Indent--;
         indentedTextWriter.WritePunctuation(SyntaxFacts.GetText(SyntaxKind.CloseParenthesisToken));
         indentedTextWriter.WriteLine();
@@ -208,7 +200,7 @@ public sealed class Result
     }
 
     internal object? TriggerFunction(
-        string functionName, BoundExpression[] arguments, Evaluator? classEvaluator = null)
+      string functionName, BoundExpression[] arguments, Evaluator? classEvaluator = null)
     {
         if (classEvaluator == null)
         {

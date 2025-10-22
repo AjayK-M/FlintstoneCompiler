@@ -22,7 +22,7 @@ internal sealed class Lexer(SourceText text)
     /// <summary>
     /// Gets the diagnostic bag containing lexer errors and warnings.
     /// </summary>
-    public DiagnosticBag Diagnostics { get; } = new();
+    public DiagnosticBag Diagnostics { get; } = [];
 
     /// <summary>
     /// Peeks a character at the specified offset from the current position.

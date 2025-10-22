@@ -29,7 +29,7 @@ internal sealed class Binder(BoundScope boundScope, BinderData data)
     /// <summary>
     /// Gets the diagnostics collected during binding.
     /// </summary>
-    public DiagnosticBag Diagnostics { get; } = new();
+    public DiagnosticBag Diagnostics { get; } = [];
 
     /// <summary>
     /// Returns a unique string for label generation.

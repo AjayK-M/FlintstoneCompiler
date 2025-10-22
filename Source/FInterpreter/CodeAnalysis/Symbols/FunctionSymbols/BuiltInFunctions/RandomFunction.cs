@@ -13,14 +13,12 @@ internal class RandomFunction : FunctionSymbol, IBuiltInFunction
 
     public RandomFunction() : base("Random", exported: true, _parameters, BuiltInTypes.Int) { }
 
-    public dynamic? Invoke(ImmutableArray<object> arguments)
+    public dynamic? Invoke(ImmutableArray<object?> arguments)
     {
-        var parameterCountError =
-            @$"Function '{Name}' requires [{_parameters.Length}] 
-            parameter(s) but was called with [{arguments.Length}] argument(s).";
+        var parameterCountError = @$"Function '{Name}' requires [{_parameters.Length}] parameter(s) but was called with 
+            [{arguments.Length}] argument(s).";
 
-        var parameterTypeError =
-            $"Parameter 'max' expects an argument of type <{BuiltInTypes.Int}>.";
+        var parameterTypeError = $"Parameter 'max' expects an argument of type <{BuiltInTypes.Int}>.";
 
         return arguments.Length != _parameters.Length
             ? throw new Exception(parameterCountError)

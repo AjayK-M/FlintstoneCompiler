@@ -12,13 +12,12 @@ internal class AssertFunction : FunctionSymbol, IBuiltInFunction
 
     public AssertFunction() : base("Assert", exported: true, _parameters, BuiltInTypes.Void) { }
 
-    public dynamic? Invoke(ImmutableArray<object> arguments)
+    public dynamic? Invoke(ImmutableArray<object?> arguments)
     {
         if (arguments.Length != _parameters.Length)
         {
-            var parameterCountError =
-                @$"Function '{Name}' requires [{_parameters.Length}] 
-                parameter(s) but was called with [{arguments.Length}] argument(s).";
+            var parameterCountError = @$"Function '{Name}' requires [{_parameters.Length}] parameter(s) but was called with 
+                [{arguments.Length}] argument(s).";
             throw new Exception(parameterCountError);
         }
 
